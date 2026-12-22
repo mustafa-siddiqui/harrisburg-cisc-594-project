@@ -1,4 +1,4 @@
-"""Dashboard page: balance, this month, spending by category, monthly trends.
+"""Dashboard page: balance, this month, budget status, spending by category, trends.
 
 The sidebar date filter (F13) applies to everything except the all-time
 balance and the "This month" figures.
@@ -44,6 +44,33 @@ if period is not None:
     col_in.metric("Income (selected period)", money(chosen.total_income))
     col_out.metric("Expenses (selected period)", money(chosen.total_expenses))
     col_net.metric("Net (selected period)", money(chosen.net))
+
+# --- Budget status (F10) -----------------------------------------------------
+if period is None:
+    st.subheader(f"Budget status ({today:%B %Y})")
+    reports = svc.budgets.statuses(today.year, today.month)
+else:
+    st.subheader(f"Budget status ({label}, whole months)")
+    st.caption("Budgets are monthly, so each month the range touches is shown in full.")
+    reports = svc.budgets.statuses_for(period)
+
+if reports:
+    rows = []
+    for r in reports:
+        row = {} if period is None else {"Month": f"{r.year}-{r.month:02d}"}
+        row.update(
+            {
+                "Category": r.category,
+                "Limit": "—" if r.limit is None else money(r.limit),
+                "Spent": money(r.spent),
+                "Remaining": "—" if r.remaining is None else money(r.remaining),
+                "Status": r.status.value,
+            }
+        )
+        rows.append(row)
+    st.dataframe(rows, hide_index=True)
+else:
+    st.caption("No budgets set and no spending to show. Add a budget on the Budgets page.")
 
 st.subheader(f"Spending by category ({label})")
 totals = svc.analyzer.category_totals(TransactionType.EXPENSE, period)

@@ -78,6 +78,20 @@ def txn(type: str, amount: str, category: str, description: str, date: str) -> D
     return dict(type=type, amount=amount, category=category, description=description, date=date)
 
 
+def table(at: AppTest, *columns: str):
+    """The table whose columns are exactly ``columns`` (tables have no keys in AppTest)."""
+    for frame in at.dataframe:
+        if list(frame.value.columns) == list(columns):
+            return frame.value
+    raise AssertionError(f"no table with columns {columns}")
+
+
+SPENDING_COLUMNS = ("Category", "Spent")
+TRENDS_COLUMNS = ("Month", "Income", "Expenses", "Net")
+BUDGET_COLUMNS = ("Category", "Limit", "Spent", "Remaining", "Status")
+BUDGET_RANGE_COLUMNS = ("Month",) + BUDGET_COLUMNS
+
+
 def metric(at: AppTest, label: str):
     matches = [m for m in at.metric if m.label == label]
     assert matches, f"no metric labelled {label!r}; found {[m.label for m in at.metric]}"

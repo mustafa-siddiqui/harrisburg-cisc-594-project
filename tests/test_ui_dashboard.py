@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.conftest import metric, txn
+from tests.conftest import SPENDING_COLUMNS, TRENDS_COLUMNS, metric, table, txn
 
 
 def test_empty_store_shows_empty_state(ui) -> None:
@@ -51,8 +51,8 @@ def test_spending_by_category(ui) -> None:
     at = ui.open()
     highest = metric(at, "Highest spending category")
     assert highest.value == "housing"
-    table = at.dataframe[0].value
-    assert table.to_dict("records") == [
+    rows = table(at, *SPENDING_COLUMNS)
+    assert rows.to_dict("records") == [
         {"Category": "housing", "Spent": "$2,400.00"},
         {"Category": "food", "Spent": "$100.00"},
     ]
@@ -60,8 +60,8 @@ def test_spending_by_category(ui) -> None:
 
 def test_monthly_trends_are_chronological(ui) -> None:
     seed_two_months(ui)
-    table = ui.open().dataframe[1].value
-    assert table.to_dict("records") == [
+    rows = table(ui.open(), *TRENDS_COLUMNS)
+    assert rows.to_dict("records") == [
         {"Month": "2026-04", "Income": "$3,000.00", "Expenses": "$1,200.00", "Net": "$1,800.00"},
         {"Month": "2026-05", "Income": "$3,000.00", "Expenses": "$1,300.00", "Net": "$1,700.00"},
     ]
