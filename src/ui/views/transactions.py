@@ -1,10 +1,8 @@
-"""Transactions page: add, list, and delete transactions."""
+"""Transactions page: add, list, edit, and delete transactions."""
 
 from __future__ import annotations
 
 import datetime
-from uuid import UUID
-
 import streamlit as st
 
 from src.domain.categories import ALLOWED_CATEGORIES
@@ -62,24 +60,65 @@ if not transactions:
 
 st.dataframe(transaction_rows(transactions), hide_index=True)
 
-# --- Delete ----------------------------------------------------------------
-st.subheader("Delete a transaction")
+# --- Edit or delete --------------------------------------------------------
+st.subheader("Edit or delete a transaction")
 by_id = {str(t.id): t for t in sorted(transactions, key=lambda t: (t.date, str(t.id)), reverse=True)}
 selected = st.selectbox(
     "Transaction",
     list(by_id),
     format_func=lambda txn_id: transaction_label(by_id[txn_id]),
-    key="delete_choice",
+    key="manage_choice",
 )
-confirmed = st.checkbox("I understand this cannot be undone", key="delete_confirm")
+chosen = by_id[selected]
+
+# Widget keys include the id, so picking another transaction refills the form.
+with st.form(f"edit_{selected}"):
+    col_type, col_amount, col_category = st.columns(3)
+    types = ["expense", "income"]
+    new_type = col_type.selectbox(
+        "Type", types, index=types.index(chosen.type.value), format_func=str.capitalize, key=f"edit_type_{selected}"
+    )
+    new_amount = col_amount.text_input("Amount ($)", value=str(chosen.amount), key=f"edit_amount_{selected}")
+    new_category = col_category.selectbox(
+        "Category",
+        ALLOWED_CATEGORIES,
+        index=ALLOWED_CATEGORIES.index(chosen.category) if chosen.category in ALLOWED_CATEGORIES else 0,
+        key=f"edit_category_{selected}",
+    )
+    col_desc, col_date = st.columns([2, 1])
+    new_description = col_desc.text_input("Description", value=chosen.description, key=f"edit_description_{selected}")
+    new_day = col_date.date_input(
+        "Date", value=chosen.date, min_value=EARLIEST_DATE, max_value=LATEST_DATE, key=f"edit_date_{selected}"
+    )
+    if chosen.source_rule_id is not None:
+        st.caption("Created by a recurring rule. Editing it here does not change the rule.")
+    save_edit = st.form_submit_button("Save changes")
+
+if save_edit:
+    try:
+        edited = svc.ledger.update(
+            chosen.id,
+            type=new_type,
+            amount=new_amount,
+            category=new_category,
+            description=new_description,
+            date=new_day.isoformat(),
+        )
+    except FinanceTrackerError as exc:
+        st.error(error_message(exc))
+    else:
+        flash(f"Saved: {transaction_label(edited)}")
+        st.rerun()
+
+confirmed = st.checkbox("I understand deleting cannot be undone", key="delete_confirm")
 if st.button("Delete", type="primary", key="delete_button"):
     if not confirmed:
         st.warning("Tick the confirmation box to delete.")
     else:
         try:
-            svc.ledger.delete(UUID(selected))
+            svc.ledger.delete(chosen.id)
         except FinanceTrackerError as exc:
             st.error(error_message(exc))
         else:
-            flash(f"Deleted: {transaction_label(by_id[selected])}")
+            flash(f"Deleted: {transaction_label(chosen)}")
             st.rerun()

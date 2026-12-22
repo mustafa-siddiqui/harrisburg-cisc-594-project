@@ -5,7 +5,7 @@ from __future__ import annotations
 import datetime
 from decimal import Decimal
 from unittest.mock import MagicMock
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -299,3 +299,77 @@ class TestLedgerListAll:
 
         assert result is expected
         mock_repo.list_all.assert_called_once_with()
+
+# ---------------------------------------------------------------------------
+# v1 (V1-4): update (F12)
+# ---------------------------------------------------------------------------
+
+EDIT = dict(type="income", amount="99.99", category="salary", description="Bonus", date="2026-06-01")
+
+
+def _existing(source_rule_id=None) -> Transaction:
+    return Transaction(
+        id=uuid4(), type=TransactionType.EXPENSE, amount=Decimal("10.00"), category="food",
+        description="Lunch", date=datetime.date(2026, 5, 1), source_rule_id=source_rule_id,
+    )
+
+
+class TestLedgerUpdate:
+    @pytest.fixture
+    def repo(self) -> MagicMock:
+        return MagicMock(spec=TransactionRepositoryInterface)
+
+    @pytest.fixture
+    def ledger(self, repo: MagicMock) -> Ledger:
+        return Ledger(repo=repo, validator=Validator())
+
+    def test_update_replaces_every_field_and_saves(self, ledger: Ledger, repo: MagicMock) -> None:
+        existing = _existing()
+        repo.get.return_value = existing
+        result = ledger.update(existing.id, **EDIT)
+
+        assert result.id == existing.id
+        assert result.type is TransactionType.INCOME
+        assert result.amount == Decimal("99.99")
+        assert (result.category, result.description, result.date) == ("salary", "Bonus", datetime.date(2026, 6, 1))
+        repo.update.assert_called_once_with(result)
+        repo.save.assert_called_once()
+
+    def test_update_keeps_link_to_recurring_rule(self, ledger: Ledger, repo: MagicMock) -> None:
+        rule_id = uuid4()
+        repo.get.return_value = _existing(source_rule_id=rule_id)
+        assert ledger.update(repo.get.return_value.id, **EDIT).source_rule_id == rule_id
+
+    def test_update_saves_after_updating(self, ledger: Ledger, repo: MagicMock) -> None:
+        repo.get.return_value = _existing()
+        calls = MagicMock()
+        calls.attach_mock(repo.update, "update")
+        calls.attach_mock(repo.save, "save")
+        ledger.update(repo.get.return_value.id, **EDIT)
+        assert [c[0] for c in calls.mock_calls] == ["update", "save"]
+
+    @pytest.mark.parametrize(
+        "field, bad",
+        [("type", "transfer"), ("amount", "-1"), ("amount", "1.005"), ("category", "groceries"),
+         ("description", "  "), ("date", "2026-02-30")],
+    )
+    def test_invalid_field_changes_nothing(self, ledger: Ledger, repo: MagicMock, field, bad) -> None:
+        repo.get.return_value = _existing()
+        with pytest.raises(ValidationError) as exc:
+            ledger.update(repo.get.return_value.id, **{**EDIT, field: bad})
+        assert exc.value.field == field
+        repo.update.assert_not_called()
+        repo.save.assert_not_called()
+
+    def test_unknown_id_propagates_not_found(self, ledger: Ledger, repo: MagicMock) -> None:
+        from src.domain.exceptions import TransactionNotFound
+
+        repo.get.side_effect = TransactionNotFound(uuid4())
+        with pytest.raises(TransactionNotFound):
+            ledger.update(uuid4(), **EDIT)
+        repo.update.assert_not_called()
+
+    def test_rejects_non_uuid_id(self, ledger: Ledger, repo: MagicMock) -> None:
+        with pytest.raises(ValidationError):
+            ledger.update("not-a-uuid", **EDIT)  # type: ignore[arg-type]
+        repo.get.assert_not_called()

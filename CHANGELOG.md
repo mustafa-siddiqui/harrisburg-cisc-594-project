@@ -15,6 +15,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Unit tests for the domain `Validator`, which had none in v0.
 - Streamlit interface (F14): Dashboard (all-time balance, this month, spending by category, monthly trends) and Transactions (add, list, delete with confirmation). Run with `streamlit run streamlit_app.py`.
 - UI system tests using Streamlit `AppTest`, on temporary data and a fixed date.
+- Edit a transaction (F12): every field except the id can change; all fields are validated before anything is saved, and a transaction keeps its link to the recurring rule that created it.
 - Streamlit runs on localhost only with usage statistics off (R12).
 
 ### Changed
