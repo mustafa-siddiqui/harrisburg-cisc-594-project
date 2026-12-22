@@ -7,7 +7,10 @@ from decimal import Decimal
 from uuid import uuid4
 from unittest.mock import MagicMock
 
-from src.application.analyzer import Analyzer, CategorySummary, MonthlySummary
+import pytest
+
+from src.application.analyzer import Analyzer, CategorySummary, MonthlySummary, PeriodTotals
+from src.domain.date_range import DateRange
 from src.domain.transaction import Transaction, TransactionType
 from src.repository.transaction_repository_interface import TransactionRepositoryInterface
 
@@ -179,3 +182,78 @@ class TestMonthlyTrends:
         analyzer = Analyzer(repo)
 
         assert analyzer.monthly_trends() == []
+
+
+# ---------------------------------------------------------------------------
+# v1 (V1-5): date-range filtering (F13)
+# ---------------------------------------------------------------------------
+
+
+
+D = datetime.date
+INC, EXP = TransactionType.INCOME, TransactionType.EXPENSE
+
+# Around the edges of May 2026.
+DATASET = [
+    make_txn(EXP, "10.00", "food", "2026-04-30"),
+    make_txn(EXP, "20.00", "food", "2026-05-01"),
+    make_txn(INC, "500.00", "salary", "2026-05-15"),
+    make_txn(EXP, "30.00", "housing", "2026-05-31"),
+    make_txn(EXP, "40.00", "housing", "2026-06-01"),
+]
+MAY = DateRange(D(2026, 5, 1), D(2026, 5, 31))
+
+
+def analyzer_over(txns) -> Analyzer:
+    repo = MagicMock(spec=TransactionRepositoryInterface)
+    repo.list_all.return_value = list(txns)
+    return Analyzer(repo=repo)
+
+
+class TestPeriodFiltering:
+    def test_category_totals_include_both_boundary_days(self) -> None:
+        assert analyzer_over(DATASET).category_totals(EXP, MAY) == {
+            "food": Decimal("20.00"),
+            "housing": Decimal("30.00"),
+        }
+
+    def test_single_day_range(self) -> None:
+        one_day = DateRange(D(2026, 5, 31), D(2026, 5, 31))
+        assert analyzer_over(DATASET).category_totals(EXP, one_day) == {"housing": Decimal("30.00")}
+
+    def test_open_start_and_open_end(self) -> None:
+        a = analyzer_over(DATASET)
+        assert a.category_totals(EXP, DateRange(end=D(2026, 5, 1))) == {"food": Decimal("30.00")}
+        assert a.category_totals(EXP, DateRange(start=D(2026, 5, 31))) == {"housing": Decimal("70.00")}
+
+    def test_range_with_no_transactions(self) -> None:
+        a = analyzer_over(DATASET)
+        empty = DateRange(D(2027, 1, 1), D(2027, 1, 31))
+        assert a.category_totals(EXP, empty) == {}
+        assert a.highest_spending_category(empty) is None
+        assert a.monthly_trends(empty) == []
+        assert a.totals(empty) == PeriodTotals(Decimal("0"), Decimal("0"), Decimal("0"))
+
+    @pytest.mark.parametrize("period", [None, DateRange()])
+    def test_no_range_matches_v0_behavior(self, period) -> None:
+        a = analyzer_over(DATASET)
+        assert a.category_totals(EXP, period) == a.category_totals(EXP)
+        assert a.monthly_trends(period) == a.monthly_trends()
+        assert a.highest_spending_category(period) == a.highest_spending_category()
+
+    def test_highest_category_depends_on_range(self) -> None:
+        a = analyzer_over(DATASET)
+        assert a.highest_spending_category(DateRange(end=D(2026, 5, 1))).category == "food"
+        assert a.highest_spending_category().category == "housing"
+
+    def test_monthly_trends_count_only_days_inside_the_range(self) -> None:
+        trends = analyzer_over(DATASET).monthly_trends(DateRange(D(2026, 4, 30), D(2026, 5, 1)))
+        assert [(s.year, s.month, s.total_expenses) for s in trends] == [
+            (2026, 4, Decimal("10.00")),
+            (2026, 5, Decimal("20.00")),
+        ]
+
+    def test_totals(self) -> None:
+        a = analyzer_over(DATASET)
+        assert a.totals(MAY) == PeriodTotals(Decimal("500.00"), Decimal("50.00"), Decimal("450.00"))
+        assert a.totals() == PeriodTotals(Decimal("500.00"), Decimal("100.00"), Decimal("400.00"))

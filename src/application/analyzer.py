@@ -1,4 +1,4 @@
-"""Analyzer — spending summaries, category totals, and monthly trends (F8)."""
+"""Analyzer — spending summaries, category totals, and monthly trends (F8, F13)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Dict, List, Optional, Tuple
 
-from src.domain.transaction import TransactionType
+from src.domain.date_range import DateRange
+from src.domain.transaction import Transaction, TransactionType
 from src.repository.transaction_repository_interface import TransactionRepositoryInterface
 
 
@@ -29,22 +30,52 @@ class MonthlySummary:
     net: Decimal
 
 
+@dataclass(frozen=True)
+class PeriodTotals:
+    """Income/expense totals over a date range (or all time)."""
+
+    total_income: Decimal
+    total_expenses: Decimal
+    net: Decimal
+
+
 class Analyzer:
     """Read-only analytics service over all recorded transactions."""
 
     def __init__(self, repo: TransactionRepositoryInterface) -> None:
         self._repo = repo
 
-    def category_totals(self, type: TransactionType) -> Dict[str, Decimal]:
+    def _transactions(self, period: Optional[DateRange]) -> List[Transaction]:
+        """All transactions, or only those inside ``period`` (inclusive)."""
+        txns = self._repo.list_all()
+        if period is None:
+            return txns
+        return [t for t in txns if period.contains(t.date)]
+
+    def totals(self, period: Optional[DateRange] = None) -> PeriodTotals:
+        income = Decimal("0")
+        expenses = Decimal("0")
+        for txn in self._transactions(period):
+            if txn.type is TransactionType.INCOME:
+                income += txn.amount
+            elif txn.type is TransactionType.EXPENSE:
+                expenses += txn.amount
+        return PeriodTotals(total_income=income, total_expenses=expenses, net=income - expenses)
+
+    def category_totals(
+        self, type: TransactionType, period: Optional[DateRange] = None
+    ) -> Dict[str, Decimal]:
         totals: Dict[str, Decimal] = {}
-        for txn in self._repo.list_all():
+        for txn in self._transactions(period):
             if txn.type is not type:
                 continue
             totals[txn.category] = totals.get(txn.category, Decimal("0")) + txn.amount
         return totals
 
-    def highest_spending_category(self) -> Optional[CategorySummary]:
-        totals = self.category_totals(TransactionType.EXPENSE)
+    def highest_spending_category(
+        self, period: Optional[DateRange] = None
+    ) -> Optional[CategorySummary]:
+        totals = self.category_totals(TransactionType.EXPENSE, period)
         if not totals:
             return None
 
@@ -74,10 +105,14 @@ class Analyzer:
             net=total_income - total_expenses,
         )
 
-    def monthly_trends(self) -> List[MonthlySummary]:
+    def monthly_trends(self, period: Optional[DateRange] = None) -> List[MonthlySummary]:
+        """One summary per month that has transactions inside ``period``.
+
+        A month cut by the range edge only counts the days inside the range.
+        """
         grouped: Dict[Tuple[int, int], Dict[str, Decimal]] = {}
 
-        for txn in self._repo.list_all():
+        for txn in self._transactions(period):
             key = (txn.date.year, txn.date.month)
             bucket = grouped.setdefault(
                 key,

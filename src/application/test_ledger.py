@@ -373,3 +373,22 @@ class TestLedgerUpdate:
         with pytest.raises(ValidationError):
             ledger.update("not-a-uuid", **EDIT)  # type: ignore[arg-type]
         repo.get.assert_not_called()
+
+
+class TestLedgerListAllWithPeriod:
+    """v1 (V1-5): Ledger.list_all(period) (F13)."""
+
+    def test_filters_by_inclusive_range(self) -> None:
+        from src.domain.date_range import DateRange
+
+        repo = MagicMock(spec=TransactionRepositoryInterface)
+        days = [datetime.date(2026, 4, 30), datetime.date(2026, 5, 1), datetime.date(2026, 5, 31), datetime.date(2026, 6, 1)]
+        repo.list_all.return_value = [
+            Transaction(id=uuid4(), type=TransactionType.EXPENSE, amount=Decimal("1"), category="food",
+                        description="x", date=d)
+            for d in days
+        ]
+        ledger = Ledger(repo=repo, validator=Validator())
+        may = DateRange(datetime.date(2026, 5, 1), datetime.date(2026, 5, 31))
+        assert [t.date for t in ledger.list_all(may)] == days[1:3]
+        assert ledger.list_all() == repo.list_all.return_value
