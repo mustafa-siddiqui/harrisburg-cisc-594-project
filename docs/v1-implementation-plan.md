@@ -146,7 +146,7 @@ Streamlit reruns the script on every click. The app reloads its files and rebuil
 Each is one GitHub issue, one branch and one pull request, in this order. Features ship with their page, so the app is usable after V1-2.
 
 ### Setup (finishes Phase 0)
-- Add the plans, `docs/risks.md`, `CHANGELOG.md` and `docs/change-control.md`.
+- Add the plans, `docs/risks.md`, `CHANGELOG.md` and the README's development workflow section.
 - Add issue and PR templates. Protect `main`: pull request required, no force pushes.
 - Give the instructor access.
 - Cleanup PR: remove `main.py` and the unused `src/application/validator.py` with its 11 tests.

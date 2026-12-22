@@ -116,7 +116,7 @@ Tooling                   tools/generate_synthetic_data.py   [T1]
 | 0.4 | Add an acknowledgement to the README: source course, original repo, teammates | README reviewed |
 | 0.5 | Verify the baseline: create a venv, install requirements, `make test` → expect **149 passed** | Output recorded in the commit message |
 | 0.6 | Single commit `Import v0 baseline from CISC 593`; tag `v0.0.0`; push `main` + tag | Tag visible on GitHub |
-| 0.7 | Add this plan, `docs/risks.md`, `CHANGELOG.md`, `docs/change-control.md` (in its own commit after the tag) | Files on `main` |
+| 0.7 | Add this plan, `docs/risks.md`, `CHANGELOG.md`, and the development workflow section of the README (in its own commit after the tag) | Files on `main` |
 | 0.8 | GitHub setup: Issue templates (feature, defect), PR template, labels (`feature`, `defect`, `test`, `docs`, `v1`, `v2`, `risk`), milestones `v1.0.0` and `v2.0.0` | Visible in repo settings |
 | 0.9 | ~~GitHub Actions CI~~ Dropped (D19). `make check` runs locally instead | See v1 plan |
 | 0.10 | Branch protection on `main`: require PR, no force pushes. Required approvals = 0 (solo project) | A direct push to `main` is rejected |
@@ -129,7 +129,7 @@ Note: from task 0.7 onward, **every** change goes through the change control pro
 
 ## 6. Change Control Process
 
-Documented in `docs/change-control.md`; summarized here.
+Published as the "Development workflow" section of the README; detailed here.
 
 1. **Request.** Every change starts as a GitHub Issue (feature, defect, test, or docs), labeled with its version and linked to a requirement ID (F*n*). Defects found during system testing are labeled `defect` and note `found-in: v1-system-test` (or `v2-…`).
 2. **Branch.** `feature/<issue#>-<slug>` or `fix/<issue#>-<slug>`, cut from `main`.
