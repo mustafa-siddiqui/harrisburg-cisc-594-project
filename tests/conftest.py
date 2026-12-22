@@ -21,6 +21,7 @@ PAGES = {
     "dashboard": "src/ui/views/dashboard.py",
     "transactions": "src/ui/views/transactions.py",
     "budgets": "src/ui/views/budgets.py",
+    "recurring": "src/ui/views/recurring.py",
 }
 # The first AppTest run imports pandas and altair, which can exceed the
 # default 3-second timeout (found in the v1 planning prototype).
@@ -43,6 +44,10 @@ class UiHarness:
     @property
     def budgets_file(self) -> Path:
         return self.data_dir / services.BUDGETS_FILE
+
+    @property
+    def rules_file(self) -> Path:
+        return self.data_dir / services.RECURRING_RULES_FILE
 
     def open(self, page: str = "dashboard") -> AppTest:
         """Start a fresh app session (like opening the app) on the given page."""

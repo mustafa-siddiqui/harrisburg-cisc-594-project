@@ -22,6 +22,7 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Application data
-data/transactions.json
+# Application data (personal; never committed)
+data/*.json
+data/*.json.tmp
 .hypothesis/

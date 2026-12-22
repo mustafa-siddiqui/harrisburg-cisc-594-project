@@ -19,6 +19,7 @@ PAGES = [
     st.Page("src/ui/views/dashboard.py", title="Dashboard", icon="📊", default=True),
     st.Page("src/ui/views/transactions.py", title="Transactions", icon="🧾"),
     st.Page("src/ui/views/budgets.py", title="Budgets", icon="🎯"),
+    st.Page("src/ui/views/recurring.py", title="Recurring", icon="🔁"),
 ]
 
 navigation = st.navigation(PAGES)
