@@ -11,7 +11,7 @@ test:
 test-verbose:
 	$(PYTHON) -m pytest -v
 
-# Merge gate (docs/change-control.md): all tests must pass and line
+# Merge gate (README, "Development workflow"): all tests must pass and line
 # coverage of src/ (test files excluded) must be at least $(COVERAGE_MIN)%.
 check:
 	$(PYTHON) -m pytest --cov --cov-report=term-missing --cov-fail-under=$(COVERAGE_MIN)
