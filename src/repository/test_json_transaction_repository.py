@@ -437,3 +437,109 @@ def test_list_all_sorts_same_date_by_id(tmp_path):
     result = repo.list_all()
 
     assert result == [txn_a, txn_b]
+
+# ---------------------------------------------------------------------------
+# v1 (V1-3): update(), schema 2 and source_rule_id
+# ---------------------------------------------------------------------------
+
+V0_FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "v0_transactions.json"
+
+
+def _fields(txn: Transaction) -> tuple:
+    """Every field, for comparisons stricter than Transaction.__eq__ (which uses id only)."""
+    return (txn.id, txn.type, txn.amount, txn.category, txn.description, txn.date, txn.source_rule_id)
+
+
+class TestUpdate:
+    def test_update_replaces_stored_transaction(self, repo: JsonTransactionRepository) -> None:
+        original = _make_txn(amount="10.00")
+        repo.add(original)
+        changed = _make_txn(txn_id=original.id, amount="12.00", category="transportation")
+        repo.update(changed)
+        assert _fields(repo.get(original.id)) == _fields(changed)
+        assert len(repo.list_all()) == 1
+
+    def test_update_unknown_id_raises(self, repo: JsonTransactionRepository) -> None:
+        with pytest.raises(TransactionNotFound):
+            repo.update(_make_txn())
+        assert repo.list_all() == []
+
+    def test_update_does_not_write_to_disk(self, repo: JsonTransactionRepository, repo_path: Path) -> None:
+        txn = _make_txn()
+        repo.add(txn)
+        repo.save()
+        before = repo_path.read_text()
+        repo.update(_make_txn(txn_id=txn.id, amount="99.00"))
+        assert repo_path.read_text() == before
+
+
+class TestSchemaVersion2:
+    def test_writes_version_2(self) -> None:
+        assert SCHEMA_VERSION == 2
+
+    def test_source_rule_id_round_trips(self, repo_path: Path) -> None:
+        rule_id = UUID("12345678-1234-5678-1234-567812345678")
+        generated = _make_txn()
+        generated.source_rule_id = rule_id
+        manual = _make_txn()
+        writer = JsonTransactionRepository(path=repo_path)
+        writer.add(generated)
+        writer.add(manual)
+        writer.save()
+
+        entries = {e["id"]: e for e in json.loads(repo_path.read_text())["transactions"]}
+        assert entries[str(generated.id)]["source_rule_id"] == str(rule_id)
+        assert entries[str(manual.id)]["source_rule_id"] is None
+
+        reader = JsonTransactionRepository(path=repo_path)
+        reader.load()
+        assert reader.get(generated.id).source_rule_id == rule_id
+        assert reader.get(manual.id).source_rule_id is None
+
+    @pytest.mark.parametrize("bad", ["not-a-uuid", 42, ["x"]])
+    def test_invalid_source_rule_id_raises_persistence_error(self, repo_path: Path, bad) -> None:
+        entry = {
+            "id": str(uuid4()), "type": "expense", "amount": "1.00", "category": "food",
+            "description": "x", "date": "2026-01-01", "source_rule_id": bad,
+        }
+        repo_path.write_text(json.dumps({"schema_version": 2, "transactions": [entry]}))
+        with pytest.raises(PersistenceError):
+            JsonTransactionRepository(path=repo_path).load()
+
+    @pytest.mark.parametrize("version", [0, 3, "2", True, None])
+    def test_other_versions_are_rejected(self, repo_path: Path, version) -> None:
+        repo_path.write_text(json.dumps({"schema_version": version, "transactions": []}))
+        with pytest.raises(UnsupportedSchemaVersion):
+            JsonTransactionRepository(path=repo_path).load()
+
+
+class TestUpgradeFromV0File:
+    """A real data file written by v0 (tests/fixtures/v0_transactions.json). Risk R2."""
+
+    def test_v0_file_loads_with_no_rule_links(self, tmp_path: Path) -> None:
+        path = tmp_path / "transactions.json"
+        path.write_bytes(V0_FIXTURE.read_bytes())
+        repo = JsonTransactionRepository(path=path)
+        repo.load()
+        txns = repo.list_all()
+        assert len(txns) == 4
+        assert all(t.source_rule_id is None for t in txns)
+        assert repo.get(UUID("99a4b34f-d45b-444a-8277-8ef2fa2dd6d5")).amount == Decimal("999999999999.99")
+
+    def test_loading_alone_does_not_modify_the_file(self, tmp_path: Path) -> None:
+        path = tmp_path / "transactions.json"
+        path.write_bytes(V0_FIXTURE.read_bytes())
+        JsonTransactionRepository(path=path).load()
+        assert path.read_bytes() == V0_FIXTURE.read_bytes()
+
+    def test_save_upgrades_to_version_2_without_losing_data(self, tmp_path: Path) -> None:
+        path = tmp_path / "transactions.json"
+        path.write_bytes(V0_FIXTURE.read_bytes())
+        original = JsonTransactionRepository(path=path)
+        original.load()
+        original.save()
+
+        assert json.loads(path.read_text())["schema_version"] == 2
+        reloaded = JsonTransactionRepository(path=path)
+        reloaded.load()
+        assert [_fields(t) for t in reloaded.list_all()] == [_fields(t) for t in original.list_all()]

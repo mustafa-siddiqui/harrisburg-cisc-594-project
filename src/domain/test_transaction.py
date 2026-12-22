@@ -146,3 +146,33 @@ class TestTransactionRepr:
         assert "food" in result
         assert "Groceries" in result
         assert "2026" in result
+
+
+class TestSourceRuleId:
+    """v1 (V1-3): link from a generated transaction to its recurring rule."""
+
+    def test_defaults_to_none_for_user_entered_transactions(self) -> None:
+        txn = Transaction(
+            id=uuid4(), type=TransactionType.EXPENSE, amount=Decimal("1.00"),
+            category="food", description="x", date=datetime.date(2026, 1, 1),
+        )
+        assert txn.source_rule_id is None
+
+    def test_can_be_set_and_appears_in_repr(self) -> None:
+        rule_id = uuid4()
+        txn = Transaction(
+            id=uuid4(), type=TransactionType.EXPENSE, amount=Decimal("1.00"),
+            category="food", description="x", date=datetime.date(2026, 1, 1),
+            source_rule_id=rule_id,
+        )
+        assert txn.source_rule_id == rule_id
+        assert str(rule_id) in repr(txn)
+
+    def test_equality_still_uses_id_only(self) -> None:
+        shared = uuid4()
+        a = Transaction(id=shared, type=TransactionType.EXPENSE, amount=Decimal("1.00"),
+                        category="food", description="x", date=datetime.date(2026, 1, 1))
+        b = Transaction(id=shared, type=TransactionType.EXPENSE, amount=Decimal("1.00"),
+                        category="food", description="x", date=datetime.date(2026, 1, 1),
+                        source_rule_id=uuid4())
+        assert a == b
