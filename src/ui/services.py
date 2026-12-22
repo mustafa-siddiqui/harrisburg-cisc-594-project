@@ -14,13 +14,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.application.analyzer import Analyzer
+from src.application.budget_service import BudgetService
 from src.application.ledger import Ledger
 from src.domain.clock import Clock, SystemClock
 from src.domain.validator import Validator
+from src.repository.json_budget_repository import JsonBudgetRepository
 from src.repository.json_transaction_repository import JsonTransactionRepository
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TRANSACTIONS_FILE = "transactions.json"
+BUDGETS_FILE = "budgets.json"
 
 
 def data_dir() -> Path:
@@ -39,6 +42,7 @@ class Services:
     transactions: JsonTransactionRepository
     ledger: Ledger
     analyzer: Analyzer
+    budgets: BudgetService
 
 
 def build_services() -> Services:
@@ -53,10 +57,14 @@ def build_services() -> Services:
 
     transactions = JsonTransactionRepository(path=folder / TRANSACTIONS_FILE)
     transactions.load()
+    budgets = JsonBudgetRepository(path=folder / BUDGETS_FILE)
+    budgets.load()
+    validator = Validator()
 
     return Services(
         clock=get_clock(),
         transactions=transactions,
-        ledger=Ledger(repo=transactions, validator=Validator()),
+        ledger=Ledger(repo=transactions, validator=validator),
         analyzer=Analyzer(repo=transactions),
+        budgets=BudgetService(budgets=budgets, validator=validator),
     )

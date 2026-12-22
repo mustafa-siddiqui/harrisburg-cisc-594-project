@@ -20,6 +20,7 @@ APP_FILE = str(PROJECT_ROOT / "streamlit_app.py")
 PAGES = {
     "dashboard": "src/ui/views/dashboard.py",
     "transactions": "src/ui/views/transactions.py",
+    "budgets": "src/ui/views/budgets.py",
 }
 # The first AppTest run imports pandas and altair, which can exceed the
 # default 3-second timeout (found in the v1 planning prototype).
@@ -38,6 +39,10 @@ class UiHarness:
     @property
     def transactions_file(self) -> Path:
         return self.data_dir / services.TRANSACTIONS_FILE
+
+    @property
+    def budgets_file(self) -> Path:
+        return self.data_dir / services.BUDGETS_FILE
 
     def open(self, page: str = "dashboard") -> AppTest:
         """Start a fresh app session (like opening the app) on the given page."""

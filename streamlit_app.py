@@ -18,6 +18,7 @@ st.set_page_config(page_title="Personal Finance Tracker", page_icon="💰", layo
 PAGES = [
     st.Page("src/ui/views/dashboard.py", title="Dashboard", icon="📊", default=True),
     st.Page("src/ui/views/transactions.py", title="Transactions", icon="🧾"),
+    st.Page("src/ui/views/budgets.py", title="Budgets", icon="🎯"),
 ]
 
 navigation = st.navigation(PAGES)

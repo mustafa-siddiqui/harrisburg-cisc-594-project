@@ -41,3 +41,11 @@ class UnsupportedSchemaVersion(FinanceTrackerError):
         super().__init__(
             f"Unsupported schema version: found {found_version}, expected {expected_version}"
         )
+
+
+class BudgetNotFound(FinanceTrackerError):
+    """Raised when a category has no budget."""
+
+    def __init__(self, category: str) -> None:
+        self.category = category
+        super().__init__(f"No budget for category: {category}")
