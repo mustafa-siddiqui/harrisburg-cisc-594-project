@@ -5,7 +5,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ## [Unreleased]
 
 ### Added
-- Implementation plans (`docs/implementation-plan.md`, `docs/v1-implementation-plan.md`), risk register (`docs/risks.md`), development workflow (README), and GitHub issue and PR templates.
+- Implementation plans (`docs/implementation-plan.md`, `docs/v1-implementation-plan.md`), risk register (`docs/risks.md`), development workflow (README), and a PR template.
 
 ## [0.0.0] - 2026-11-20
 

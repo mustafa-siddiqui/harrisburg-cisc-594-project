@@ -36,6 +36,7 @@ Anything marked **[OPEN Qn]** is blocked on a decision listed in [Section 2](#2-
 | D22 | `make check` runs all tests and fails below 85% line coverage of `src/` (test files excluded); Hypothesis for recurring dates and budget status (v1 plan P2) | 2026-12-21 | User |
 | D23 | Budget status over a date range shows each calendar month the range touches, evaluated as a whole month (v1 plan P3) | 2026-12-21 | User |
 | D24 | Future-dated transactions stay allowed and count toward the balance and their own month's budget (v1 plan P4) | 2026-12-21 | User |
+| D25 | No GitHub issues; the PR is the unit of change control and names the requirements it affects | 2026-12-21 | User |
 
 ---
 
@@ -117,7 +118,7 @@ Tooling                   tools/generate_synthetic_data.py   [T1]
 | 0.5 | Verify the baseline: create a venv, install requirements, `make test` → expect **149 passed** | Output recorded in the commit message |
 | 0.6 | Single commit `Import v0 baseline from CISC 593`; tag `v0.0.0`; push `main` + tag | Tag visible on GitHub |
 | 0.7 | Add this plan, `docs/risks.md`, `CHANGELOG.md`, and the development workflow section of the README (in its own commit after the tag) | Files on `main` |
-| 0.8 | GitHub setup: Issue templates (feature, defect), PR template, labels (`feature`, `defect`, `test`, `docs`, `v1`, `v2`, `risk`), milestones `v1.0.0` and `v2.0.0` | Visible in repo settings |
+| 0.8 | GitHub setup: PR template | Visible in repo settings |
 | 0.9 | ~~GitHub Actions CI~~ Dropped (D19). `make check` runs locally instead | See v1 plan |
 | 0.10 | Branch protection on `main`: require PR, no force pushes. Required approvals = 0 (solo project) | A direct push to `main` is rejected |
 | 0.11 | Give the instructor read access to the repo | Instructor confirms |
@@ -131,10 +132,10 @@ Note: from task 0.7 onward, **every** change goes through the change control pro
 
 Published as the "Development workflow" section of the README; detailed here.
 
-1. **Request.** Every change starts as a GitHub Issue (feature, defect, test, or docs), labeled with its version and linked to a requirement ID (F*n*). Defects found during system testing are labeled `defect` and note `found-in: v1-system-test` (or `v2-…`).
-2. **Branch.** `feature/<issue#>-<slug>` or `fix/<issue#>-<slug>`, cut from `main`.
+1. **Request.** No issues (decision D25). Each PR names the requirement IDs (F*n*) it affects. Defects found during system testing are recorded in that version's system test report, with the PR that fixes each one.
+2. **Branch.** `feature/<work-package>-<slug>`, `fix/<slug>`, `docs/<slug>` or `chore/<slug>`, cut from `main`.
 3. **Implement and test.** Code and tests land in the same branch. Unit tests sit beside the module (v0 convention); system tests go in `tests/`.
-4. **Pull request.** The template requires: linked issue, requirement IDs, summary of tests added, local `make check` result, and a risk impact note (does this touch an item in `docs/risks.md`?).
+4. **Pull request.** The template requires: requirement IDs, summary of tests added, local `make check` result, and a risk impact note (does this touch an item in `docs/risks.md`?).
 5. **Review.** Self-review against the PR checklist, and `make check` must pass locally.
 6. **Merge.** Squash-merge to `main`. Delete the branch.
 7. **Release.** Release only after the version's system test passes. Then: update `CHANGELOG.md`, commit the system test report, tag `vX.Y.Z`, and publish a GitHub Release.
@@ -160,7 +161,7 @@ Published as the "Development workflow" section of the README; detailed here.
 
 ## 8. Version Work Breakdown
 
-Each work item ≈ one Issue and one PR, unless noted.
+Each work item ≈ one branch and one PR, unless noted.
 
 ### 8.1 v1 — Budgeting and Automation
 

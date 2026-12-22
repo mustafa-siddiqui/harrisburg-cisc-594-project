@@ -2,8 +2,6 @@
 
 <!-- What changes and why. -->
 
-Closes #
-
 **Requirements:** <!-- e.g., F12 -->
 **Work package:** <!-- e.g., V1-4 -->
 

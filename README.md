@@ -58,12 +58,11 @@ Commit `requirements.txt` after adding dependencies.
 
 How changes reach `main` (the change control process):
 
-1. **Issue.** Every change starts as a GitHub issue (feature or defect template) naming the requirement it affects (F1–F18, see the [implementation plan](docs/implementation-plan.md)).
-2. **Branch.** Cut from `main` as `feature/…`, `fix/…`, `docs/…` or `chore/…`.
-3. **Pull request.** Use the PR template: link the issue, list the tests, and paste the local test result with the commit it ran on. There is no CI, so this is the record that tests passed.
-4. **Merge gate.** Before merging, update the branch from `main` and run the full test suite. It must pass.
-5. **Merge.** Squash-merge and delete the branch. `main` is protected: pull requests only, no force pushes.
-6. **Release.** After a version's system test passes: commit its test report, review the [risk register](docs/risks.md), update `CHANGELOG.md`, then tag `vX.Y.Z`. From the start of system testing until the tag, only defect fixes merge.
+1. **Branch.** Cut from `main` as `feature/…`, `fix/…`, `docs/…` or `chore/…`.
+2. **Pull request.** Use the PR template: name the requirement it affects (F1–F18, see the [implementation plan](docs/implementation-plan.md)), list the tests, and paste the local test result with the commit it ran on. There is no CI, so this is the record that tests passed.
+3. **Merge gate.** Before merging, update the branch from `main` and run the full test suite. It must pass.
+4. **Merge.** Squash-merge and delete the branch. `main` is protected: pull requests only, no force pushes.
+5. **Release.** After a version's system test passes: commit its test report, review the [risk register](docs/risks.md), update `CHANGELOG.md`, then tag `vX.Y.Z`. From the start of system testing until the tag, only defect fixes merge.
 
 ## Acknowledgements
 

@@ -143,11 +143,11 @@ Streamlit reruns the script on every click. The app reloads its files and rebuil
 
 ## 6. Work packages
 
-Each is one GitHub issue, one branch and one pull request, in this order. Features ship with their page, so the app is usable after V1-2.
+Each is one branch and one pull request, in this order. Features ship with their page, so the app is usable after V1-2.
 
 ### Setup (finishes Phase 0)
 - Add the plans, `docs/risks.md`, `CHANGELOG.md` and the README's development workflow section.
-- Add issue and PR templates. Protect `main`: pull request required, no force pushes.
+- Add a PR template. Protect `main`: pull request required, no force pushes.
 - Give the instructor access.
 - Cleanup PR: remove `main.py` and the unused `src/application/validator.py` with its 11 tests.
 
@@ -233,7 +233,7 @@ These run through the interface with `AppTest`, on a fixed date and temporary fi
 ## 8. Release checklist
 - [ ] ST-01 to ST-16 and the manual checks pass; `make check` is green on the release commit
 - [ ] Every requirement maps to a passing test in `docs/v1-system-test-report.md`
-- [ ] Every defect found is an issue, either fixed with a test or listed as known
+- [ ] Every defect found is recorded in the report, either fixed (with a test and its PR) or listed as known
 - [ ] Risks reviewed; README, `design.md`, `environment.md` and CHANGELOG updated
 - [ ] A fresh clone installs and runs from the README
 - [ ] `v1.0.0` tagged and released
