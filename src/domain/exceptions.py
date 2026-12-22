@@ -49,3 +49,11 @@ class BudgetNotFound(FinanceTrackerError):
     def __init__(self, category: str) -> None:
         self.category = category
         super().__init__(f"No budget for category: {category}")
+
+
+class RuleNotFound(FinanceTrackerError):
+    """Raised when no recurring rule has the given ID."""
+
+    def __init__(self, rule_id: UUID) -> None:
+        self.rule_id = rule_id
+        super().__init__(f"Recurring rule not found: {rule_id}")
