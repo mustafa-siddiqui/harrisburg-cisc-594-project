@@ -1,0 +1,20 @@
+"""Personal Finance Tracker — Streamlit entry point.
+
+Run from the project root:
+
+    streamlit run streamlit_app.py
+
+This file must stay in the project root: Streamlit adds the script's own
+folder to the import path, and the pages import the `src` package.
+"""
+
+import streamlit as st
+
+st.set_page_config(page_title="Personal Finance Tracker", page_icon="💰", layout="wide")
+
+PAGES = [
+    st.Page("src/ui/views/dashboard.py", title="Dashboard", icon="📊", default=True),
+    st.Page("src/ui/views/transactions.py", title="Transactions", icon="🧾"),
+]
+
+st.navigation(PAGES).run()

@@ -1,0 +1,11 @@
+# Privacy settings (risk R12). Checked by tests/test_streamlit_config.py.
+
+[server]
+# Only this computer can open the app; nothing on the network can reach it.
+address = "localhost"
+port = 8501
+
+[browser]
+# Streamlit sends anonymous usage statistics unless this is off.
+gatherUsageStats = false
+serverAddress = "localhost"

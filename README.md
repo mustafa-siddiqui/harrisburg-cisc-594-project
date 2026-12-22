@@ -30,6 +30,16 @@ pip install -r requirements-dev.txt   # runtime + test tools
 
 On Windows, activate the venv with `.venv\Scripts\activate` instead.
 
+### Running the app
+
+With the virtual environment activated, from the project root:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+Then open http://localhost:8501. The app is only reachable from this computer, and Streamlit's usage statistics are turned off (`.streamlit/config.toml`). Data is saved in `data/` as JSON.
+
 ### Running the test suite
 
 With the virtual environment activated:

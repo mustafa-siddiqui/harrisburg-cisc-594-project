@@ -13,11 +13,15 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `DateRange` value object for inclusive date filtering (F13).
 - `src/domain/categories.py`: the fixed category list in one place (D16).
 - Unit tests for the domain `Validator`, which had none in v0.
+- Streamlit interface (F14): Dashboard (all-time balance, this month, spending by category, monthly trends) and Transactions (add, list, delete with confirmation). Run with `streamlit run streamlit_app.py`.
+- UI system tests using Streamlit `AppTest`, on temporary data and a fixed date.
+- Streamlit runs on localhost only with usage statistics off (R12).
 
 ### Changed
 - Amounts entered or edited must have at most 2 decimal places (D21). Existing data files still load.
 
 ### Removed
+- Flask JSON API (`src/ui/app.py`) and its 10 tests, replaced by the Streamlit interface and its tests (D4).
 - `main.py` smoke script, which deleted `data/transactions.json` whenever it ran.
 - Unused duplicate validator `src/application/validator.py` and its 11 tests (the application uses `src/domain/validator.py`).
 
