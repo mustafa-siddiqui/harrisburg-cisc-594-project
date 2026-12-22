@@ -6,23 +6,11 @@ from flask import Flask, request, jsonify
 from src.application.analyzer import Analyzer
 from src.application.balance_calculator import BalanceCalculator
 from src.application.ledger import Ledger
+from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.transaction import TransactionType
 from src.domain.validator import Validator
 from src.repository.json_transaction_repository import JsonTransactionRepository
 
-
-ALLOWED_CATEGORIES = [
-    "salary",
-    "freelance",
-    "food",
-    "transportation",
-    "housing",
-    "utilities",
-    "entertainment",
-    "healthcare",
-    "education",
-    "other",
-]
 
 DATA_PATH = Path("data") / "transactions.json"
 

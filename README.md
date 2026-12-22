@@ -8,13 +8,15 @@ A standalone Python application for recording income and expenses, categorizing 
 
 ## Documentation
 
-- [Design Document](docs/design.md) — architecture, class diagrams, JSON schema, and design decisions
+- [Design Document](docs/design.md) — architecture, class diagrams, JSON schema, and design decisions (v0)
+- [Implementation Plan](docs/implementation-plan.md) and [v1 Plan](docs/v1-implementation-plan.md)
+- [Risk Register](docs/risks.md); the change control process is under [Development workflow](#development-workflow)
 
 ## Setup
 
 ### Prerequisites
 
-- Python 3.8 or newer
+- Python 3.13 (developed and tested on 3.13.5)
 
 ### Installation
 
@@ -23,7 +25,7 @@ git clone <repo-url>
 cd harrisburg-cisc-594-project
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime + test tools
 ```
 
 On Windows, activate the venv with `.venv\Scripts\activate` instead.
@@ -33,10 +35,13 @@ On Windows, activate the venv with `.venv\Scripts\activate` instead.
 With the virtual environment activated:
 
 ```bash
-# Run all unit tests
+# Merge gate: all tests + coverage of src/ must be at least 85%
+make check
+
+# Run all tests without coverage
 make test
 
-# Run all unit tests with verbose output
+# Run all tests with verbose output
 make test-verbose
 
 # Run tests for a single unit with verbose output
@@ -48,11 +53,10 @@ pytest src/domain/test_transaction.py -v
 With the venv activated:
 
 ```bash
-pip install <package-name>
-pip freeze > requirements.txt
+pip install <package-name>==<version>
 ```
 
-Commit `requirements.txt` after adding dependencies.
+Add the pinned version by hand to `requirements.txt` (needed to run the app) or `requirements-dev.txt` (needed only for development and testing), then commit it.
 
 ## Development workflow
 
@@ -60,7 +64,7 @@ How changes reach `main` (the change control process):
 
 1. **Branch.** Cut from `main` as `feature/…`, `fix/…`, `docs/…` or `chore/…`.
 2. **Pull request.** Use the PR template: name the requirement it affects (F1–F18, see the [implementation plan](docs/implementation-plan.md)), list the tests, and paste the local test result with the commit it ran on. There is no CI, so this is the record that tests passed.
-3. **Merge gate.** Before merging, update the branch from `main` and run the full test suite. It must pass.
+3. **Merge gate.** Before merging, update the branch from `main` and run `make check`. All tests must pass and line coverage of `src/` must be at least 85%.
 4. **Merge.** Squash-merge and delete the branch. `main` is protected: pull requests only, no force pushes.
 5. **Release.** After a version's system test passes: commit its test report, review the [risk register](docs/risks.md), update `CHANGELOG.md`, then tag `vX.Y.Z`. From the start of system testing until the tag, only defect fixes merge.
 

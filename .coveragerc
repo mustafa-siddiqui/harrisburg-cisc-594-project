@@ -1,0 +1,8 @@
+[run]
+source = src
+omit =
+    */test_*.py
+
+[report]
+show_missing = true
+skip_empty = true

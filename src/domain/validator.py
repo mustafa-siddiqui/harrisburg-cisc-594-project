@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal, InvalidOperation
-from typing import List
+from typing import Sequence
 from uuid import UUID
 
+from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.exceptions import ValidationError
 from src.domain.transaction import TransactionType
 
+# Amounts are whole cents (decision D21). Data already on disk is not re-validated.
+MAX_DECIMAL_PLACES = 2
+
 
 class Validator:
-    def __init__(self, allowed_categories: List[str]) -> None:
-        self._allowed_categories = allowed_categories
+    def __init__(self, allowed_categories: Sequence[str] = ALLOWED_CATEGORIES) -> None:
+        self._allowed_categories = tuple(allowed_categories)
 
     def validate_id(self, value: str) -> UUID:
         if not isinstance(value, str):
@@ -38,6 +42,11 @@ class Validator:
             raise ValidationError(field="amount", message="must be a finite number")
         if amount <= 0:
             raise ValidationError(field="amount", message="must be greater than zero")
+        if amount.as_tuple().exponent < -MAX_DECIMAL_PLACES:
+            raise ValidationError(
+                field="amount",
+                message=f"must have at most {MAX_DECIMAL_PLACES} decimal places",
+            )
         return amount
 
     def validate_category(self, value: str) -> str:

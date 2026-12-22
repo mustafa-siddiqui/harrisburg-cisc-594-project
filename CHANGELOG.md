@@ -7,6 +7,16 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Added
 - Implementation plans (`docs/implementation-plan.md`, `docs/v1-implementation-plan.md`), risk register (`docs/risks.md`), development workflow (README), and a PR template.
 
+- `make check` merge gate: all tests plus at least 85% line coverage of `src/` (`.coveragerc`, D22).
+- `requirements-dev.txt` for test tools (pytest-cov, Hypothesis); all dependencies now pinned.
+- `Clock` abstraction (`SystemClock`, `FixedClock`) and a test that forbids reading the system date anywhere else (R4).
+- `DateRange` value object for inclusive date filtering (F13).
+- `src/domain/categories.py`: the fixed category list in one place (D16).
+- Unit tests for the domain `Validator`, which had none in v0.
+
+### Changed
+- Amounts entered or edited must have at most 2 decimal places (D21). Existing data files still load.
+
 ### Removed
 - `main.py` smoke script, which deleted `data/transactions.json` whenever it ran.
 - Unused duplicate validator `src/application/validator.py` and its 11 tests (the application uses `src/domain/validator.py`).
