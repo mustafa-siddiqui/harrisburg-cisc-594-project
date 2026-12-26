@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 from uuid import UUID, uuid4
 
+from src.domain.date_range import DateRange
 from src.domain.exceptions import ValidationError
 from src.domain.transaction import Transaction
 from src.domain.validator import Validator
@@ -87,9 +88,12 @@ class Ledger:
         self._repo.save()
         return edited
 
-    def list_all(self) -> List[Transaction]:
-        """Return all transactions from the repository."""
-        return self._repo.list_all()
+    def list_all(self, period: Optional[DateRange] = None) -> List[Transaction]:
+        """Return all transactions, or only those inside ``period`` (F13)."""
+        txns = self._repo.list_all()
+        if period is None:
+            return txns
+        return [t for t in txns if period.contains(t.date)]
 
     def get(self, txn_id: UUID) -> Transaction:
         """Retrieve a single transaction by UUID."""

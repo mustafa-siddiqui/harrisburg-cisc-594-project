@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-import datetime
 import streamlit as st
 
 from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.exceptions import FinanceTrackerError
 from src.ui.common import flash, load_services, show_flash
+from src.ui.filters import EARLIEST_DATE, LATEST_DATE, current_period, period_label
 from src.ui.formatting import error_message, transaction_label, transaction_rows
-
-EARLIEST_DATE = datetime.date(1900, 1, 1)
-LATEST_DATE = datetime.date(2100, 12, 31)
 
 svc = load_services()
 
@@ -52,10 +49,15 @@ if submitted:
         st.rerun()
 
 # --- List ------------------------------------------------------------------
-transactions = svc.ledger.list_all()
-st.subheader(f"All transactions ({len(transactions)})")
+period = current_period()
+all_count = len(svc.ledger.list_all())
+transactions = svc.ledger.list_all(period)
+if period is None:
+    st.subheader(f"All transactions ({all_count})")
+else:
+    st.subheader(f"Transactions, {period_label(period)} ({len(transactions)} of {all_count})")
 if not transactions:
-    st.info("No transactions yet.")
+    st.info("No transactions yet." if all_count == 0 else "No transactions in the selected date range.")
     st.stop()
 
 st.dataframe(transaction_rows(transactions), hide_index=True)

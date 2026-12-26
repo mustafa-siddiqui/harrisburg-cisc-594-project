@@ -10,6 +10,9 @@ folder to the import path, and the pages import the `src` package.
 
 import streamlit as st
 
+from src.ui import services
+from src.ui.filters import render_date_filter
+
 st.set_page_config(page_title="Personal Finance Tracker", page_icon="💰", layout="wide")
 
 PAGES = [
@@ -17,4 +20,6 @@ PAGES = [
     st.Page("src/ui/views/transactions.py", title="Transactions", icon="🧾"),
 ]
 
-st.navigation(PAGES).run()
+navigation = st.navigation(PAGES)
+render_date_filter(services.get_clock().today())
+navigation.run()
