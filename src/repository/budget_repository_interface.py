@@ -2,26 +2,18 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from typing import List
+from abc import abstractmethod
 
 from src.domain.budget import Budget
+from src.repository.repository_interface import Repository
 
 
-class BudgetRepositoryInterface(ABC):
-    """At most one budget per category.
+class BudgetRepositoryInterface(Repository[str, Budget]):
+    """At most one budget per category, keyed by category name.
 
-    set() and remove() change in-memory state only; save() persists it and
-    load() reads it back, as for transactions.
+    list_all() is ordered by category. get() raises BudgetNotFound.
+    load() and save() follow Repository.
     """
-
-    @abstractmethod
-    def list_all(self) -> List[Budget]:
-        """All budgets, sorted by category."""
-
-    @abstractmethod
-    def get(self, category: str) -> Budget:
-        """Raises BudgetNotFound if the category has no budget."""
 
     @abstractmethod
     def set(self, budget: Budget) -> None:
@@ -30,11 +22,3 @@ class BudgetRepositoryInterface(ABC):
     @abstractmethod
     def remove(self, category: str) -> None:
         """Raises BudgetNotFound if the category has no budget."""
-
-    @abstractmethod
-    def load(self) -> None:
-        """Load budgets from the backing store."""
-
-    @abstractmethod
-    def save(self) -> None:
-        """Persist budgets to the backing store."""

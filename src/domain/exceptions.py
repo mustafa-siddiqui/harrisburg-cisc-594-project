@@ -16,12 +16,20 @@ class ValidationError(FinanceTrackerError):
         super().__init__(f"Validation error on '{field}': {message}")
 
 
-class TransactionNotFound(FinanceTrackerError):
+class NotFoundError(FinanceTrackerError):
+    """Raised by Repository.get() and friends when no item has the given key."""
+
+    def __init__(self, key: object, message: str) -> None:
+        self.key = key
+        super().__init__(message)
+
+
+class TransactionNotFound(NotFoundError):
     """Raised when a transaction ID does not exist in the store."""
 
     def __init__(self, transaction_id: UUID) -> None:
         self.transaction_id = transaction_id
-        super().__init__(f"Transaction not found: {transaction_id}")
+        super().__init__(transaction_id, f"Transaction not found: {transaction_id}")
 
 
 class PersistenceError(FinanceTrackerError):
@@ -43,17 +51,17 @@ class UnsupportedSchemaVersion(FinanceTrackerError):
         )
 
 
-class BudgetNotFound(FinanceTrackerError):
+class BudgetNotFound(NotFoundError):
     """Raised when a category has no budget."""
 
     def __init__(self, category: str) -> None:
         self.category = category
-        super().__init__(f"No budget for category: {category}")
+        super().__init__(category, f"No budget for category: {category}")
 
 
-class RuleNotFound(FinanceTrackerError):
+class RuleNotFound(NotFoundError):
     """Raised when no recurring rule has the given ID."""
 
     def __init__(self, rule_id: UUID) -> None:
         self.rule_id = rule_id
-        super().__init__(f"Recurring rule not found: {rule_id}")
+        super().__init__(rule_id, f"Recurring rule not found: {rule_id}")
