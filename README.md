@@ -10,6 +10,7 @@ A standalone Python application for recording income and expenses, categorizing 
 
 - [Design Document](docs/design.md) — architecture, class diagrams, JSON schema, and design decisions (v0)
 - [Implementation Plan](docs/implementation-plan.md) and [v1 Plan](docs/v1-implementation-plan.md)
+- [v1 System Test Plan](docs/v1-system-test-plan.md); the v0 plan is [here](docs/system-test-plan.md)
 - [Risk Register](docs/risks.md); the change control process is under [Development workflow](#development-workflow)
 
 ## Setup
