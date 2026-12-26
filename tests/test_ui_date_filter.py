@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 
-from tests.conftest import metric, txn
+from tests.conftest import SPENDING_COLUMNS, TRENDS_COLUMNS, metric, table, txn
 
 D = datetime.date
 
@@ -55,11 +55,11 @@ def test_dashboard_uses_the_range_but_balance_stays_all_time(ui) -> None:
     assert metric(at, "Income (selected period)").value == "$500.00"
     assert metric(at, "Expenses (selected period)").value == "$50.00"
     assert metric(at, "Net (selected period)").value == "$450.00"
-    assert at.dataframe[0].value.to_dict("records") == [
+    assert table(at, *SPENDING_COLUMNS).to_dict("records") == [
         {"Category": "housing", "Spent": "$30.00"},
         {"Category": "food", "Spent": "$20.00"},
     ]
-    assert list(at.dataframe[1].value["Month"]) == ["2026-05"]
+    assert list(table(at, *TRENDS_COLUMNS)["Month"]) == ["2026-05"]
 
 
 def test_filter_stays_on_when_switching_pages(ui) -> None:

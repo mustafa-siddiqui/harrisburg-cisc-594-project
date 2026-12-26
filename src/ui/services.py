@@ -66,5 +66,5 @@ def build_services() -> Services:
         transactions=transactions,
         ledger=Ledger(repo=transactions, validator=validator),
         analyzer=Analyzer(repo=transactions),
-        budgets=BudgetService(budgets=budgets, validator=validator),
+        budgets=BudgetService(budgets=budgets, transactions=transactions, validator=validator),
     )
