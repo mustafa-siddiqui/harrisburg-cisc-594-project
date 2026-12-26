@@ -91,7 +91,7 @@ class TestUC1RecordTransaction:
         assert txn.amount == Decimal("42.50")
 
         on_disk = json.loads(data_path.read_text())
-        assert on_disk["schema_version"] == 1
+        assert on_disk["schema_version"] == 2  # v1 (V1-3): files are written as schema 2
         assert len(on_disk["transactions"]) == 1
         assert on_disk["transactions"][0]["amount"] == "42.50"
         assert on_disk["transactions"][0]["type"] == "expense"

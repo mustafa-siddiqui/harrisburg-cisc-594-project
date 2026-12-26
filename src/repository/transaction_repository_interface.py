@@ -12,7 +12,7 @@ from src.domain.transaction import Transaction
 class TransactionRepositoryInterface(ABC):
     """Defines the persistence contract for transaction storage.
 
-    add() and delete() mutate in-memory state only.
+    add(), update() and delete() mutate in-memory state only.
     save() must be called explicitly to persist changes to disk.
     load() must be called on startup to hydrate from the backing store.
     """
@@ -32,6 +32,14 @@ class TransactionRepositoryInterface(ABC):
     @abstractmethod
     def list_all(self) -> List[Transaction]:
         """Return all transactions in the store."""
+
+    @abstractmethod
+    def update(self, txn: Transaction) -> None:
+        """Replace the stored transaction that has the same ID.
+
+        Raises:
+            TransactionNotFound: If no transaction with that ID exists.
+        """
 
     @abstractmethod
     def delete(self, txn_id: UUID) -> None:

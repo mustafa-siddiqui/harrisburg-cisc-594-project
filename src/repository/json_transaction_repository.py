@@ -7,7 +7,7 @@ import json
 import os
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from src.domain.exceptions import (
@@ -20,7 +20,11 @@ from src.repository.transaction_repository_interface import (
     TransactionRepositoryInterface,
 )
 
-SCHEMA_VERSION = 1
+# Version written by save(). Version 2 added "source_rule_id" (v1, F11).
+SCHEMA_VERSION = 2
+# Versions load() accepts. A version-1 entry has no "source_rule_id"; it is
+# read as None and the file is upgraded to version 2 on the next save().
+SUPPORTED_SCHEMA_VERSIONS = (1, 2)
 
 
 class JsonTransactionRepository(TransactionRepositoryInterface):
@@ -41,6 +45,11 @@ class JsonTransactionRepository(TransactionRepositoryInterface):
             self._transactions.values(),
             key=lambda txn: (txn.date, str(txn.id)),
         )
+
+    def update(self, txn: Transaction) -> None:
+        if txn.id not in self._transactions:
+            raise TransactionNotFound(transaction_id=txn.id)
+        self._transactions[txn.id] = txn
 
     def delete(self, txn_id: UUID) -> None:
         if txn_id not in self._transactions:
@@ -66,7 +75,7 @@ class JsonTransactionRepository(TransactionRepositoryInterface):
             raise PersistenceError(message="Top-level JSON value must be an object")
 
         version = data.get("schema_version")
-        if version != SCHEMA_VERSION:
+        if version not in SUPPORTED_SCHEMA_VERSIONS or isinstance(version, bool):
             raise UnsupportedSchemaVersion(
                 found_version=version if isinstance(version, int) else -1,
                 expected_version=SCHEMA_VERSION,
@@ -104,6 +113,7 @@ class JsonTransactionRepository(TransactionRepositoryInterface):
             "category": txn.category,
             "description": txn.description,
             "date": txn.date.isoformat(),
+            "source_rule_id": str(txn.source_rule_id) if txn.source_rule_id else None,
         }
 
     @staticmethod
@@ -118,6 +128,15 @@ class JsonTransactionRepository(TransactionRepositoryInterface):
                 category=entry["category"],
                 description=entry["description"],
                 date=datetime.date.fromisoformat(entry["date"]),
+                source_rule_id=_optional_uuid(entry.get("source_rule_id")),
             )
         except (KeyError, ValueError, TypeError) as e:
             raise PersistenceError(message=f"Invalid transaction entry: {e}") from e
+
+
+def _optional_uuid(value: Any) -> Optional[UUID]:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TypeError("source_rule_id must be a string or null")
+    return UUID(value)

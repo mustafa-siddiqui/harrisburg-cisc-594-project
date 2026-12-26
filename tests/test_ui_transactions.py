@@ -7,7 +7,9 @@ temporary data folder and a fixed date (see conftest.UiHarness).
 from __future__ import annotations
 
 import datetime
+import json
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -140,3 +142,24 @@ class TestPersistenceAndErrors:
         assert at.error[0].value.startswith("Your data could not be loaded")
         assert not at.text_input  # the page stopped before showing any form
         assert ui.transactions_file.read_text(encoding="utf-8") == content
+
+
+class TestV0DataFile:
+    """ST-04: a data file written by v0 opens in v1 with nothing lost (F5, R2)."""
+
+    FIXTURE = Path(__file__).parent / "fixtures" / "v0_transactions.json"
+
+    def test_v0_file_opens_and_lists_every_transaction(self, ui) -> None:
+        ui.transactions_file.write_bytes(self.FIXTURE.read_bytes())
+        at = ui.open("transactions")
+        assert not at.exception and not at.error
+        table = at.dataframe[0].value
+        assert len(table) == 4
+        assert "-$999,999,999,999.99" in list(table["Amount"])
+
+    def test_adding_after_opening_v0_file_upgrades_it_and_keeps_old_rows(self, ui) -> None:
+        ui.transactions_file.write_bytes(self.FIXTURE.read_bytes())
+        fill_add_form(ui.open("transactions"))
+        on_disk = json.loads(ui.transactions_file.read_text())
+        assert on_disk["schema_version"] == 2
+        assert len(on_disk["transactions"]) == 5
