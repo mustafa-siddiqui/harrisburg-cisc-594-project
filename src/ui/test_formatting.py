@@ -58,4 +58,5 @@ def test_transaction_rows_newest_first() -> None:
 
 def test_error_message() -> None:
     assert error_message(ValidationError("amount", "must be greater than zero")) == "Amount: must be greater than zero"
+    assert error_message(ValidationError("monthly_limit", "must not be empty")) == "Monthly limit: must not be empty"
     assert error_message(TransactionNotFound(UUID(int=7))).startswith("Transaction not found")

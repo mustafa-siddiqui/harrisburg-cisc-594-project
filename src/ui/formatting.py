@@ -47,5 +47,5 @@ def error_message(exc: Exception) -> str:
     field = getattr(exc, "field", None)
     message = getattr(exc, "message", None)
     if field and message:
-        return f"{field.capitalize()}: {message}"
+        return f"{field.replace('_', ' ').capitalize()}: {message}"
     return str(exc)

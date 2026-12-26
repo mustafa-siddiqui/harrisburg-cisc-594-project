@@ -17,6 +17,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - UI system tests using Streamlit `AppTest`, on temporary data and a fixed date.
 - Edit a transaction (F12): every field except the id can change; all fields are validated before anything is saved, and a transaction keeps its link to the recurring rule that created it.
 - Date-range filter (F13) in the sidebar, shared by all pages: filters the transaction list, category totals, highest category, monthly trends, and a new "selected period" income/expenses/net. The balance stays all-time.
+- Budgets (F9): a standing monthly limit per category, set, replaced, or removed on the new Budgets page and saved in `data/budgets.json`.
 - Streamlit runs on localhost only with usage statistics off (R12).
 
 ### Changed
