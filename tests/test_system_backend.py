@@ -18,7 +18,7 @@ import datetime
 import json
 from decimal import Decimal
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from src.application.analyzer import Analyzer, MonthlySummary
@@ -531,3 +531,58 @@ class TestUC8Analytics:
         analyzer = Analyzer(repo=repo)
         trends = analyzer.monthly_trends()
         assert [(t.year, t.month) for t in trends] == [(2026, 4), (2026, 5), (2026, 6)]
+
+
+# ---------------------------------------------------------------------------
+# UC-12 Edit a transaction (F12) — v1
+# ---------------------------------------------------------------------------
+
+
+class TestUC12EditTransaction:
+    def _record(self, ledger, **overrides):
+        fields = dict(type="expense", amount="50.00", category="food", description="Dinner", date="2026-05-10")
+        fields.update(overrides)
+        return ledger.record(**fields)
+
+    def test_edit_persists_across_reload(self, ledger, data_path):
+        txn = self._record(ledger)
+        ledger.update(txn.id, type="expense", amount="65.25", category="entertainment",
+                      description="Concert", date="2026-06-02")
+        fresh = JsonTransactionRepository(path=data_path)
+        fresh.load()
+        stored = fresh.get(txn.id)
+        assert (stored.amount, stored.category, stored.description, stored.date) == (
+            Decimal("65.25"), "entertainment", "Concert", datetime.date(2026, 6, 2))
+        assert len(fresh.list_all()) == 1
+
+    def test_balance_and_analytics_reflect_the_edit(self, ledger, repo):
+        self._record(ledger, type="income", amount="1000.00", category="salary", description="Pay")
+        txn = self._record(ledger)
+        ledger.update(txn.id, type="expense", amount="200.00", category="housing",
+                      description="Rent share", date="2026-06-01")
+        analyzer = Analyzer(repo=repo)
+        assert BalanceCalculator.calculate(repo.list_all()) == Decimal("800.00")
+        assert analyzer.category_totals(TransactionType.EXPENSE) == {"housing": Decimal("200.00")}
+        assert analyzer.monthly_summary(2026, 5).total_expenses == Decimal("0")
+        assert analyzer.monthly_summary(2026, 6).total_expenses == Decimal("200.00")
+
+    def test_switching_type_flips_the_balance(self, ledger, repo):
+        txn = self._record(ledger, amount="30.00")
+        assert BalanceCalculator.calculate(repo.list_all()) == Decimal("-30.00")
+        ledger.update(txn.id, type="income", amount="30.00", category="other",
+                      description="Refund", date="2026-05-10")
+        assert BalanceCalculator.calculate(repo.list_all()) == Decimal("30.00")
+
+    def test_invalid_edit_leaves_file_byte_for_byte_unchanged(self, ledger, data_path):
+        txn = self._record(ledger)
+        before = data_path.read_bytes()
+        with pytest.raises(ValidationError):
+            ledger.update(txn.id, type="expense", amount="0", category="food",
+                          description="Dinner", date="2026-05-10")
+        assert data_path.read_bytes() == before
+        assert ledger.get(txn.id).amount == Decimal("50.00")
+
+    def test_edit_unknown_id_raises(self, ledger):
+        with pytest.raises(TransactionNotFound):
+            ledger.update(uuid4(), type="expense", amount="1.00", category="food",
+                          description="x", date="2026-05-10")

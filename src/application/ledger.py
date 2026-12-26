@@ -1,4 +1,4 @@
-"""Ledger — records, retrieves, lists, and deletes transactions (F1, F2, F4)."""
+"""Ledger — records, edits, retrieves, lists, and deletes transactions (F1, F2, F4, F12)."""
 
 from __future__ import annotations
 
@@ -49,6 +49,43 @@ class Ledger:
         self._repo.add(txn)
         self._repo.save()
         return txn
+
+    def update(
+        self,
+        txn_id: UUID,
+        *,
+        type: str,
+        amount: str,
+        category: str,
+        description: str,
+        date: str,
+    ) -> Transaction:
+        """Replace every editable field of a transaction, then save (F12, D5).
+
+        All fields are validated before anything changes, so a failed edit
+        leaves both memory and the file untouched. The id and the link to a
+        recurring rule (source_rule_id) are kept.
+
+        Raises:
+            ValidationError: If txn_id is not a UUID or any field is invalid.
+            TransactionNotFound: If no transaction has that id.
+        """
+        if not isinstance(txn_id, UUID):
+            raise ValidationError(field="id", message="must be a UUID")
+        existing = self._repo.get(txn_id)
+
+        edited = Transaction(
+            id=existing.id,
+            type=self._validator.validate_type(type),
+            amount=self._validator.validate_amount(amount),
+            category=self._validator.validate_category(category),
+            description=self._validator.validate_description(description),
+            date=self._validator.validate_date(date),
+            source_rule_id=existing.source_rule_id,
+        )
+        self._repo.update(edited)
+        self._repo.save()
+        return edited
 
     def list_all(self) -> List[Transaction]:
         """Return all transactions from the repository."""

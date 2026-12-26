@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from src.domain.transaction import TransactionType
-from tests.conftest import txn
+from tests.conftest import metric, txn
 
 
 def fill_add_form(at, *, type="expense", amount="42.50", category="food", description="Groceries", date=None):
@@ -105,7 +105,7 @@ class TestDelete:
             txn("expense", "7.00", "food", "Remove", "2026-05-02"),
         )
         at = ui.open("transactions")
-        at.selectbox(key="delete_choice").set_value(str(remove.id))
+        at.selectbox(key="manage_choice").set_value(str(remove.id))
         at.checkbox(key="delete_confirm").check()
         at.button(key="delete_button").click().run()
 
@@ -115,7 +115,7 @@ class TestDelete:
     def test_delete_survives_restart(self, ui) -> None:
         (only,) = ui.seed(txn("expense", "5.00", "food", "Coffee", "2026-05-01"))
         at = ui.open("transactions")
-        at.selectbox(key="delete_choice").set_value(str(only.id))
+        at.selectbox(key="manage_choice").set_value(str(only.id))
         at.checkbox(key="delete_confirm").check()
         at.button(key="delete_button").click().run()
 
@@ -163,3 +163,72 @@ class TestV0DataFile:
         on_disk = json.loads(ui.transactions_file.read_text())
         assert on_disk["schema_version"] == 2
         assert len(on_disk["transactions"]) == 5
+
+
+def button(at, label: str):
+    matches = [b for b in at.button if b.label == label]
+    assert matches, f"no button labelled {label!r}"
+    return matches[0]
+
+
+class TestEdit:
+    """ST-05: edit a transaction; every view reflects it (F12)."""
+
+    def test_form_is_prefilled_with_the_chosen_transaction(self, ui) -> None:
+        (t,) = ui.seed(txn("expense", "12.34", "transportation", "Bus pass", "2026-05-02"))
+        at = ui.open("transactions")
+        sid = str(t.id)
+        assert at.selectbox(key=f"edit_type_{sid}").value == "expense"
+        assert at.text_input(key=f"edit_amount_{sid}").value == "12.34"
+        assert at.selectbox(key=f"edit_category_{sid}").value == "transportation"
+        assert at.text_input(key=f"edit_description_{sid}").value == "Bus pass"
+        assert at.date_input(key=f"edit_date_{sid}").value == datetime.date(2026, 5, 2)
+
+    def test_picking_another_transaction_refills_the_form(self, ui) -> None:
+        first, second = ui.seed(
+            txn("expense", "1.00", "food", "First", "2026-05-01"),
+            txn("expense", "2.00", "food", "Second", "2026-05-02"),
+        )
+        at = ui.open("transactions")
+        at.selectbox(key="manage_choice").set_value(str(first.id)).run()
+        assert at.text_input(key=f"edit_description_{first.id}").value == "First"
+
+    def test_edit_saves_and_updates_list_and_dashboard(self, ui) -> None:
+        ui.seed(txn("income", "1000.00", "salary", "Pay", "2026-05-01"))
+        (t,) = ui.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
+        at = ui.open("transactions")
+        sid = str(t.id)
+        at.selectbox(key="manage_choice").set_value(sid).run()
+        at.text_input(key=f"edit_amount_{sid}").input("75.50")
+        at.selectbox(key=f"edit_category_{sid}").set_value("entertainment")
+        at.text_input(key=f"edit_description_{sid}").input("Concert")
+        at.date_input(key=f"edit_date_{sid}").set_value(datetime.date(2026, 4, 20))
+        button(at, "Save changes").click().run()
+
+        assert not at.error
+        assert at.success[0].value == "Saved: 2026-04-20 · entertainment · Concert · -$75.50"
+        stored = ui.stored().get(t.id)
+        assert (stored.amount, stored.category, stored.date) == (Decimal("75.50"), "entertainment", datetime.date(2026, 4, 20))
+        assert "Concert" in list(at.dataframe[0].value["Description"])
+
+        dash = ui.open()
+        assert metric(dash, "Balance (all time)").value == "$924.50"
+        assert metric(dash, "Expenses").value == "$0.00"  # moved out of May (today is 2026-05-15)
+
+    @pytest.mark.parametrize(
+        "widget, value, expected",
+        [
+            ("amount", "", "Amount: must not be empty"),
+            ("amount", "3.141", "Amount: must have at most 2 decimal places"),
+            ("description", " ", "Description: must not be empty"),
+        ],
+    )
+    def test_invalid_edit_shows_error_and_changes_nothing(self, ui, widget, value, expected) -> None:
+        (t,) = ui.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
+        before = ui.transactions_file.read_bytes()
+        at = ui.open("transactions")
+        at.text_input(key=f"edit_{widget}_{t.id}").input(value)
+        button(at, "Save changes").click().run()
+        assert at.error[0].value.startswith(expected)
+        assert not at.success
+        assert ui.transactions_file.read_bytes() == before
