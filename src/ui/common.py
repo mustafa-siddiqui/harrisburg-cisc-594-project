@@ -12,13 +12,15 @@ FLASH_KEY = "_flash"
 
 
 def load_services() -> services.Services:
-    """Build services, or show the error and stop the page if data can't be read.
+    """Build services and create due recurring transactions.
+
+    If data can't be read, show the error and stop the page.
 
     Stopping here means nothing on the page can write to a file that failed
     to load (v1 plan §5).
     """
     try:
-        return services.build_services()
+        svc = services.build_services()
     except (PersistenceError, UnsupportedSchemaVersion) as exc:
         st.error(
             "Your data could not be loaded, so the app has stopped to avoid "
@@ -26,6 +28,22 @@ def load_services() -> services.Services:
         )
         st.stop()
         raise  # unreachable: st.stop() ends the script run
+
+    # Recurring transactions due through today are created on every rerun,
+    # so an app left open past midnight still catches up (v1 plan §5).
+    try:
+        created = svc.recurring.generate_due()
+    except PersistenceError as exc:
+        st.error(
+            "Recurring transactions could not be saved. Nothing was lost; "
+            f"they will be added the next time the app opens. Details: {error_message(exc)}"
+        )
+        st.stop()
+        raise  # unreachable
+    if created:
+        noun = "transaction" if len(created) == 1 else "transactions"
+        st.toast(f"Added {len(created)} recurring {noun} due by today.")
+    return svc
 
 
 def flash(message: str) -> None:

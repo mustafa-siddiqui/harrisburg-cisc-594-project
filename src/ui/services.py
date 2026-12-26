@@ -16,14 +16,17 @@ from pathlib import Path
 from src.application.analyzer import Analyzer
 from src.application.budget_service import BudgetService
 from src.application.ledger import Ledger
+from src.application.recurring_service import RecurringService
 from src.domain.clock import Clock, SystemClock
 from src.domain.validator import Validator
 from src.repository.json_budget_repository import JsonBudgetRepository
+from src.repository.json_recurring_rule_repository import JsonRecurringRuleRepository
 from src.repository.json_transaction_repository import JsonTransactionRepository
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 TRANSACTIONS_FILE = "transactions.json"
 BUDGETS_FILE = "budgets.json"
+RECURRING_RULES_FILE = "recurring_rules.json"
 
 
 def data_dir() -> Path:
@@ -43,6 +46,7 @@ class Services:
     ledger: Ledger
     analyzer: Analyzer
     budgets: BudgetService
+    recurring: RecurringService
 
 
 def build_services() -> Services:
@@ -59,12 +63,16 @@ def build_services() -> Services:
     transactions.load()
     budgets = JsonBudgetRepository(path=folder / BUDGETS_FILE)
     budgets.load()
+    rules = JsonRecurringRuleRepository(path=folder / RECURRING_RULES_FILE)
+    rules.load()
     validator = Validator()
+    clock = get_clock()
 
     return Services(
-        clock=get_clock(),
+        clock=clock,
         transactions=transactions,
         ledger=Ledger(repo=transactions, validator=validator),
         analyzer=Analyzer(repo=transactions),
         budgets=BudgetService(budgets=budgets, transactions=transactions, validator=validator),
+        recurring=RecurringService(rules=rules, transactions=transactions, validator=validator, clock=clock),
     )

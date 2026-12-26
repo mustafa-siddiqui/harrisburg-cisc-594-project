@@ -98,6 +98,24 @@ def occurrences(
     return dates
 
 
+def next_occurrence(rule: RecurringRule, after: datetime.date) -> Optional[datetime.date]:
+    """The first scheduled date later than ``after``, or None if the rule has ended."""
+    try:
+        day = nth_occurrence(rule, _first_index_after(rule, after))
+    except (OverflowError, ValueError):  # beyond year 9999
+        return None
+    if rule.end_date is not None and day > rule.end_date:
+        return None
+    return day
+
+
+def describe_schedule(rule: RecurringRule) -> str:
+    """'Monthly on day 31' or 'Weekly on Friday'."""
+    if rule.frequency is Frequency.WEEKLY:
+        return f"Weekly on {rule.start_date:%A}"
+    return f"Monthly on day {rule.start_date.day}"
+
+
 def _first_index_after(rule: RecurringRule, after: Optional[datetime.date]) -> int:
     """Smallest n whose occurrence is later than ``after`` (skips the past quickly)."""
     if after is None or after < rule.start_date:
