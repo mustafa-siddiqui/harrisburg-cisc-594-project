@@ -23,6 +23,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Streamlit runs on localhost only with usage statistics off (R12).
 
 ### Changed
+- All repositories share one base interface, `Repository[K, T]` (`get`, `list_all`, `load`, `save`), with its contract written once and checked by shared contract tests. Not-found errors share a `NotFoundError` base.
+- The transaction repository uses the shared JSON file code, rejects a second transaction with an existing id (v0 silently overwrote it), and rejects files with duplicate ids or invalid values.
 - Transactions are saved in schema version 2, which records `source_rule_id` (the recurring rule that created a transaction, or `null`). Version 1 files still load and are upgraded on the next save; v0 cannot open an upgraded file.
 - The transaction repository gains `update()`.
 - Amounts entered or edited must have at most 2 decimal places (D21). Existing data files still load.

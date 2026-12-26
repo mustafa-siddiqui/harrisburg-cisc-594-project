@@ -67,16 +67,20 @@ class TestAdd:
         repo.add(_make_txn())
         assert not repo_path.exists()
 
-    def test_add_replaces_transaction_with_same_id(
+    def test_add_rejects_an_existing_id(
         self, repo: JsonTransactionRepository
     ) -> None:
-        """Adding a transaction with an existing id overwrites the previous one (last-write-wins)."""
+        """Adding a second transaction with an existing id is an error; the first is kept.
+
+        (v0 silently overwrote it. Changing a transaction is what update() is for.)
+        """
         txn_id = uuid4()
         first = _make_txn(txn_id=txn_id, description="first")
         second = _make_txn(txn_id=txn_id, description="second")
         repo.add(first)
-        repo.add(second)
-        assert repo.get(txn_id).description == "second"
+        with pytest.raises(ValueError):
+            repo.add(second)
+        assert repo.get(txn_id).description == "first"
 
 
 class TestGet:
@@ -369,7 +373,7 @@ class TestAtomicWrite:
         second = JsonTransactionRepository(path=repo_path)
         second.add(_make_txn(description="NEW"))
 
-        import src.repository.json_transaction_repository as module
+        import src.repository.json_file as module
 
         def fail_replace(*args: object, **kwargs: object) -> None:
             raise OSError("simulated rename failure")
@@ -543,3 +547,38 @@ class TestUpgradeFromV0File:
         reloaded = JsonTransactionRepository(path=path)
         reloaded.load()
         assert [_fields(t) for t in reloaded.list_all()] == [_fields(t) for t in original.list_all()]
+
+
+class TestStrictLoading:
+    """Loading is as strict as for budgets and rules (refactor after V1-9)."""
+
+    GOOD = {
+        "id": "12345678-1234-5678-1234-567812345678", "type": "expense", "amount": "10.00",
+        "category": "food", "description": "x", "date": "2026-01-01", "source_rule_id": None,
+    }
+
+    @pytest.mark.parametrize(
+        "change",
+        [{"amount": 10}, {"amount": "0"}, {"amount": "-1"}, {"amount": "NaN"}, {"amount": "abc"},
+         {"category": None}, {"description": 5}, {"date": 20260101}, {"type": "transfer"}],
+        ids=lambda c: next(iter(c)) + "=" + repr(next(iter(c.values()))),
+    )
+    def test_invalid_values_raise_persistence_error(self, repo_path: Path, change) -> None:
+        repo_path.write_text(json.dumps({"schema_version": 2, "transactions": [{**self.GOOD, **change}]}))
+        with pytest.raises(PersistenceError):
+            JsonTransactionRepository(path=repo_path).load()
+
+    def test_amounts_with_more_than_two_decimals_still_load(self, repo_path: Path) -> None:
+        """v0 accepted them; D21 only applies to new and edited amounts."""
+        repo_path.write_text(json.dumps({"schema_version": 1, "transactions": [{**self.GOOD, "amount": "10.999"}]}))
+        repo = JsonTransactionRepository(path=repo_path)
+        repo.load()
+        assert repo.list_all()[0].amount == Decimal("10.999")
+
+    def test_save_writes_in_list_order(self, repo: JsonTransactionRepository, repo_path: Path) -> None:
+        later, earlier = _make_txn(date=datetime.date(2026, 5, 2)), _make_txn(date=datetime.date(2026, 5, 1))
+        repo.add(later)
+        repo.add(earlier)
+        repo.save()
+        ids = [e["id"] for e in json.loads(repo_path.read_text())["transactions"]]
+        assert ids == [str(earlier.id), str(later.id)]

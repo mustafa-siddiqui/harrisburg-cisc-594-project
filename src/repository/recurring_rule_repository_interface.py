@@ -2,23 +2,19 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from typing import List
+from abc import abstractmethod
 from uuid import UUID
 
 from src.domain.recurring_rule import RecurringRule
+from src.repository.repository_interface import Repository
 
 
-class RecurringRuleRepositoryInterface(ABC):
-    """add() and update() change in-memory state only; save() persists it."""
+class RecurringRuleRepositoryInterface(Repository[UUID, RecurringRule]):
+    """Rules keyed by id. list_all() is ordered by start date, then id.
 
-    @abstractmethod
-    def list_all(self) -> List[RecurringRule]:
-        """All rules, oldest start date first (ties by id)."""
-
-    @abstractmethod
-    def get(self, rule_id: UUID) -> RecurringRule:
-        """Raises RuleNotFound if no rule has that id."""
+    get() raises RuleNotFound. Rules are never deleted, only cancelled
+    (D15), so there is no delete(). load() and save() follow Repository.
+    """
 
     @abstractmethod
     def add(self, rule: RecurringRule) -> None:
@@ -27,11 +23,3 @@ class RecurringRuleRepositoryInterface(ABC):
     @abstractmethod
     def update(self, rule: RecurringRule) -> None:
         """Replace the rule with the same id. Raises RuleNotFound if missing."""
-
-    @abstractmethod
-    def load(self) -> None:
-        """Load rules from the backing store."""
-
-    @abstractmethod
-    def save(self) -> None:
-        """Persist rules to the backing store."""
