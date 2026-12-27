@@ -4,9 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-26
+
 ### Added
 - Implementation plans (`docs/implementation-plan.md`, `docs/v1-implementation-plan.md`), risk register (`docs/risks.md`), development workflow (README), and a PR template.
-
 - `make check` merge gate: all tests plus at least 85% line coverage of `src/` (`.coveragerc`, D22).
 - `requirements-dev.txt` for test tools (pytest-cov, Hypothesis); all dependencies now pinned.
 - `Clock` abstraction (`SystemClock`, `FixedClock`) and a test that forbids reading the system date anywhere else (R4).
