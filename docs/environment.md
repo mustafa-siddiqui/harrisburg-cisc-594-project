@@ -1,87 +1,120 @@
 # Development & Test Environment
 
-This document captures the software (with versions) used to develop and test the Personal Finance Tracker, and the steps to reproduce that environment on a new machine.
+This document lists the software, with versions, used to develop and test the Personal Finance Tracker. It also gives the steps to set up the application and the test environment on a new machine. The versions are those used for release `v1.0.0`.
 
-## Software Used
-
-### Application development
+## Software used to develop the application
 
 | Software | Version | Purpose |
-|----------|---------|---------|
+|---|---|---|
 | Python | 3.13.5 | Implementation language |
-| Streamlit | 1.68.0 | User interface (F14); replaced the v0 Flask API |
-| pip | 20.0.2 | Package manager |
+| Streamlit | 1.68.0 | User interface (F14). It replaced v0's Flask API. |
+| pip | 25.1.1 | Installs the Python packages |
+| git | 2.54.0 | Version control |
+| GitHub | (hosted service) | Remote repository, pull requests, protected `main` branch, release tags |
+| GitHub CLI (`gh`) | 2.108.0 | Opening and updating pull requests from the terminal |
+| GNU Make | 3.81 | Runs the `make check` and `make test` commands |
 
-### Testing
+Streamlit installs these libraries itself. They aren't listed in the requirements files, but these are the versions that were installed:
+
+| Library | Version | Used for |
+|---|---|---|
+| pandas | 3.1.2 | Tables on the pages |
+| Altair | 6.4.0 | Charts on the Dashboard |
+| NumPy | 2.5.5 | Required by pandas |
+| PyArrow | 26.0.1 | Sending tables to the browser |
+
+From the Python standard library: `uuid`, `decimal`, `datetime`, `calendar`, `json`, `os`, `pathlib`, `typing`, `enum`, `abc`, `dataclasses`. These need no installation.
+
+## Software used to test the application
 
 | Software | Version | Purpose |
-|----------|---------|---------|
-| pytest | 9.2.0 | Test runner and assertion framework |
-| pytest-mock | 3.17.0 | Mocking helper used in unit tests |
-| pytest-cov | 7.1.0 | Coverage measurement for `make check` |
-| Hypothesis | 6.173.3 | Property-based tests |
-| Streamlit AppTest | (bundled with Streamlit) | System tests through the UI |
+|---|---|---|
+| pytest | 9.2.0 | Runs all automated tests |
+| pytest-mock | 3.17.0 | Test doubles in unit tests |
+| pytest-cov | 7.1.0 | Measures code coverage for `make check` |
+| Hypothesis | 6.173.3 | Property-based tests (recurring schedule, budget status) |
+| Streamlit `AppTest` | bundled with Streamlit 1.68.0 | Drives the real pages in the UI and system tests |
+| `unittest.mock` | Python standard library | Mocks in unit tests |
+| `lsof` | as shipped with macOS | Manual check that the app listens only on this computer |
+| Web browser | recorded in the system test report | Manual checks of charts, forms and layout |
 
-### Standard library modules used
+Exact package versions are pinned in `requirements.txt` (runtime) and `requirements-dev.txt` (runtime plus test tools).
 
-`uuid`, `decimal`, `datetime`, `json`, `os`, `pathlib`, `typing`, `enum`, `abc`, `unittest.mock` — all from the Python standard library, no version pinning required.
+## Operating systems
 
-### Operating systems used during development
+| Version | Operating system | Notes |
+|---|---|---|
+| v1 | macOS 27.3.1 | Development and all testing for `v1.0.0` |
+| v0 | macOS 26.5 (Tahoe), and Ubuntu 20.04 on WSL2 | Where the v0 baseline was developed (CISC 593) |
 
-| OS | Version |
-|----|---------|
-| Linux | 6.6.87.2-microsoft-standard-WSL2 (Ubuntu 20.04) |
-| MacOS | Tahoe 26.5 |
+The application has **no dependency on a particular operating system or macOS version**. It needs only Python 3.13 and the pinned packages, and runs in a browser. v0, built from the same code base, ran on macOS 26 and Linux. macOS 27.3.1 is listed only because it is where v1 was tested, not because it is required. Other systems with Python 3.13 are expected to work but were not tested for v1.
 
-The test suite is OS-agnostic — `pytest`'s `tmp_path` fixture handles per-test temporary directories portably. Pinned versions are in `requirements.txt` and `requirements-dev.txt`.
-
-## Setup Instructions
+## Setting up the application
 
 ### Prerequisites
+- Python 3.13 (`python3 --version`)
+- git
 
-- Python 3.13
-- `git` for cloning the repository
-
-### One-time setup
+### Install
 
 ```bash
-# 1. Clone the repository
-git clone <repo-url>
+git clone https://github.com/mustafa-siddiqui/harrisburg-cisc-594-project.git
 cd harrisburg-cisc-594-project
+git checkout v1.0.0                   # optional: the exact release
 
-# 2. Create a virtual environment (named .venv by convention)
 python3 -m venv .venv
-
-# 3. Activate the virtual environment
-source .venv/bin/activate            # Linux / macOS
-# .venv\Scripts\activate              # Windows
-
-# 4. Install all dependencies (production + test)
-pip install -r requirements-dev.txt
+source .venv/bin/activate             # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt   # runtime and test tools
 ```
 
-The `.venv/` directory is excluded from version control via `.gitignore`. Each developer creates their own.
+`.venv/` is excluded from version control. Each machine creates its own.
 
-### Running the test suite
-
-With the virtual environment activated:
+### Run
 
 ```bash
-# Run all unit tests
-make test
-
-# Run tests for a single unit with verbose output
-pytest src/domain/test_transaction.py -v
+streamlit run streamlit_app.py
 ```
 
-`pytest.ini` configures discovery: pytest looks for `test_*.py` files inside `src/` (unit tests, colocated with code) and `tests/` (integration / end-to-end tests).
+Then open http://localhost:8501. `.streamlit/config.toml` sets two things:
+- The app accepts connections **only from this computer** (`127.0.0.1`).
+- Streamlit's **usage statistics are turned off**.
 
-### Adding a new dependency
+Run the command from the project folder, so that this configuration is picked up.
+
+### Where data is kept
+Data is saved in `data/` as three JSON files: `transactions.json`, `budgets.json` and `recurring_rules.json`. Each file is created the first time something is saved to it.
+
+These files hold personal data and are excluded from version control. To start with no data, stop the app and move or delete them.
+
+## Setting up the test environment
+
+The test environment is the installation above. `requirements-dev.txt` already includes every test tool. With the virtual environment active, from the project folder:
 
 ```bash
-pip install <package-name>
-pip freeze > requirements.txt
-git add requirements.txt
+make check          # all tests; fails if coverage of src/ is below 85%
+make test           # all tests, no coverage
+make test-verbose   # all tests, one line per test
+
+pytest tests/system -v                       # the v1 system tests only
+pytest src/domain/test_transaction.py -v     # one file
 ```
 
-Commit `requirements.txt` so other developers receive the same versions on their next install.
+`make` uses `python3` from your `PATH` by default. Without an activated environment, run `make check PYTHON=.venv/bin/python`.
+
+How the tests are organised (`pytest.ini` searches both `src/` and `tests/`):
+
+| Location | Contents |
+|---|---|
+| `src/**/test_*.py` | Unit tests, next to the code they test |
+| `tests/test_system_backend.py` | Integration tests on real files, without the UI |
+| `tests/test_ui_*.py` | UI tests written during development |
+| `tests/system/` | v1 system tests, one per system test case |
+| `tests/fixtures/` | Test data, such as a data file written by v0 |
+
+The tests never touch `data/`. Each UI and system test runs on a fresh temporary folder, with "today" set to a fixed date, so results don't depend on when or where they run. Nothing needs resetting between runs.
+
+## Adding a dependency
+
+Add the package with an exact version (`package==x.y.z`) to `requirements.txt` if the application needs it to run, or to `requirements-dev.txt` if only the tests need it. Then run `pip install -r requirements-dev.txt` and `make check`.
+
+Don't use `pip freeze > requirements.txt`. It would pin every installed package into the runtime file, test tools included.
