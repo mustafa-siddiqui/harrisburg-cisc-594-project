@@ -4,16 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
-### Changed
-- The requirement list (F1–F18) is now in the README.
-
-### Removed
-- Internal planning documents.
-
-## [1.0.0] - 2026-12-26
+## [1.0.0] - 2026-12-27
 
 ### Added
-- Risk register (`docs/risks.md`), development workflow (README), and a PR template.
+- Requirement list (README), risk register (`docs/risks.md`), development workflow (README), development and test environment (`docs/environment.md`), and a PR template.
 - `make check` merge gate: all tests plus at least 85% line coverage of `src/` (`.coveragerc`).
 - `requirements-dev.txt` for test tools (pytest-cov, Hypothesis); all dependencies now pinned.
 - `Clock` abstraction (`SystemClock`, `FixedClock`) and a test that forbids reading the system date anywhere else (R4).
