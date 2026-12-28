@@ -91,7 +91,7 @@ def test_edit_moves_spending_to_another_month(ui) -> None:
 
 
 def test_range_status_shows_whole_months(ui) -> None:
-    """D23: a range covering two days of May still uses all of May's spending."""
+    """A range covering two days of May still uses all of May's spending."""
     set_budgets(ui, food="100")
     ui.seed(
         txn("expense", "90.00", "food", "Early May", "2026-05-01"),

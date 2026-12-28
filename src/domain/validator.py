@@ -11,7 +11,7 @@ from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.exceptions import ValidationError
 from src.domain.transaction import TransactionType
 
-# Amounts are whole cents (decision D21). Data already on disk is not re-validated.
+# Amounts are whole cents. Data already on disk is not re-validated.
 MAX_DECIMAL_PLACES = 2
 
 

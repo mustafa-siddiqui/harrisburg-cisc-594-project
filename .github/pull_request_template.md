@@ -3,7 +3,6 @@
 <!-- What changes and why. -->
 
 **Requirements:** <!-- e.g., F12 -->
-**Work package:** <!-- e.g., V1-4 -->
 
 ## Tests
 

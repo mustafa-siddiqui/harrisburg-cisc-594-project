@@ -1,6 +1,6 @@
 """Tests for RecurringService (F11), using real JSON files and a fixed clock.
 
-Covers the V1-9 list: run twice, long gap, failure between the two file
+Covers: run twice, long gap, failure between the two file
 writes, deleted and edited occurrences, cancelled rule, system date moved
 backward, and preview count equal to the number created.
 """

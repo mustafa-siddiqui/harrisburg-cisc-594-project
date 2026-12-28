@@ -1,4 +1,4 @@
-"""The fixed list of transaction categories (decision D16)."""
+"""The fixed list of transaction categories."""
 
 from __future__ import annotations
 

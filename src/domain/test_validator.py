@@ -1,7 +1,7 @@
 """Unit tests for Validator (F6).
 
 v0 shipped this file empty; these tests cover every rule of the real
-validator, including the two-decimal-place rule added in v1 (D21).
+validator, including the two-decimal-place rule added in v1.
 """
 
 from __future__ import annotations
@@ -110,7 +110,7 @@ class TestValidateDate:
         [
             ("2026-04-15", datetime.date(2026, 4, 15)),
             ("2028-02-29", datetime.date(2028, 2, 29)),  # leap day
-            ("2099-12-31", datetime.date(2099, 12, 31)),  # future dates allowed (D24)
+            ("2099-12-31", datetime.date(2099, 12, 31)),  # future dates allowed
         ],
     )
     def test_accepts_iso_dates(self, validator: Validator, raw: str, expected) -> None:

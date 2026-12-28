@@ -30,7 +30,7 @@ class RecurringRule:
     day in shorter months) or the same weekday. ``end_date`` is inclusive.
     ``last_generated_date`` is the latest occurrence already turned into a
     transaction; it is what stops a deleted transaction from coming back.
-    A rule with ``cancelled_on`` set creates nothing more (D15).
+    A rule with ``cancelled_on`` set creates nothing more.
     """
 
     id: UUID
