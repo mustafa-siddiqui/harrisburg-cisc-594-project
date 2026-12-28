@@ -89,7 +89,7 @@ class BudgetService:
         """Reports for every calendar month the range touches, oldest first.
 
         Each month is evaluated as a whole month, even if the range covers only
-        part of it, because limits are monthly (D23). An open start or end is
+        part of it, because limits are monthly. An open start or end is
         bounded by the earliest or latest transaction; with no transactions an
         open range has no months.
         """

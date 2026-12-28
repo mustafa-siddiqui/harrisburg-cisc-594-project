@@ -79,7 +79,7 @@ def test_list_budgets_delegates(service: BudgetService, repo: MagicMock) -> None
 
 
 # ---------------------------------------------------------------------------
-# V1-7: status (F10)
+# v1: status (F10)
 # ---------------------------------------------------------------------------
 
 
@@ -149,7 +149,7 @@ class TestStatusesForRange:
     ]
 
     def test_partial_months_are_evaluated_as_whole_months(self) -> None:
-        # The range covers only 2 days of May and 1 of June, but each month is shown whole (D23).
+        # The range covers only 2 days of May and 1 of June, but each month is shown whole.
         svc = status_service({"food": "100"}, self.TXNS)
         reports = svc.statuses_for(DateRange(DAY(2026, 5, 30), DAY(2026, 6, 1)))
         assert [(r.month, r.spent, r.status) for r in reports] == [

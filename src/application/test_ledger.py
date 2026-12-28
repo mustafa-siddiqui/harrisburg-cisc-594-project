@@ -301,7 +301,7 @@ class TestLedgerListAll:
         mock_repo.list_all.assert_called_once_with()
 
 # ---------------------------------------------------------------------------
-# v1 (V1-4): update (F12)
+# v1: update (F12)
 # ---------------------------------------------------------------------------
 
 EDIT = dict(type="income", amount="99.99", category="salary", description="Bonus", date="2026-06-01")
@@ -376,7 +376,7 @@ class TestLedgerUpdate:
 
 
 class TestLedgerListAllWithPeriod:
-    """v1 (V1-5): Ledger.list_all(period) (F13)."""
+    """v1: Ledger.list_all(period) (F13)."""
 
     def test_filters_by_inclusive_range(self) -> None:
         from src.domain.date_range import DateRange

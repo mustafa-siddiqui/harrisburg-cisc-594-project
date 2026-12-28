@@ -97,7 +97,7 @@ class RecurringService:
         return occurrences(rule, rule.last_generated_date, self._clock.today())
 
     def preview(self, rule: RecurringRule) -> int:
-        """How many transactions creating (or running) this rule would add now (D18)."""
+        """How many transactions creating (or running) this rule would add now."""
         return len(self.due_dates(rule))
 
     def create(self, rule: RecurringRule) -> List[Transaction]:
@@ -110,7 +110,7 @@ class RecurringService:
         return self.generate_due()
 
     def cancel(self, rule_id: UUID) -> RecurringRule:
-        """Stop a rule permanently (D15). Its existing transactions stay.
+        """Stop a rule permanently. Its existing transactions stay.
 
         Raises:
             RuleNotFound: unknown id.

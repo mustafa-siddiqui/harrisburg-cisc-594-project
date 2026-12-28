@@ -7,14 +7,14 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Optional
 
-# Status thresholds as fractions of the limit (D12). Compared exactly, never
+# Status thresholds as fractions of the limit. Compared exactly, never
 # through a rounded percentage.
 WARNING_FROM = Decimal("0.8")
 
 
 @dataclass(frozen=True)
 class Budget:
-    """A standing monthly spending limit for one category (D11)."""
+    """A standing monthly spending limit for one category."""
 
     category: str
     monthly_limit: Decimal
@@ -38,7 +38,7 @@ _SEVERITY = {BudgetStatus.ON_TRACK: 0, BudgetStatus.WARNING: 1, BudgetStatus.OVE
 
 
 def budget_status(spent: Decimal, limit: Optional[Decimal]) -> BudgetStatus:
-    """Status of ``spent`` against a monthly ``limit`` (D12).
+    """Status of ``spent`` against a monthly ``limit``.
 
     - On Track: spent is below 80% of the limit
     - Warning:  spent is from 80% up to and including 100% of the limit

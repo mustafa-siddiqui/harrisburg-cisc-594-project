@@ -12,8 +12,8 @@ from src.repository.repository_interface import Repository
 class RecurringRuleRepositoryInterface(Repository[UUID, RecurringRule]):
     """Rules keyed by id. list_all() is ordered by start date, then id.
 
-    get() raises RuleNotFound. Rules are never deleted, only cancelled
-    (D15), so there is no delete(). load() and save() follow Repository.
+    get() raises RuleNotFound. Rules are never deleted, only cancelled,
+    so there is no delete(). load() and save() follow Repository.
     """
 
     @abstractmethod

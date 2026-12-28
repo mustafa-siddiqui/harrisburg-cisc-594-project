@@ -443,7 +443,7 @@ def test_list_all_sorts_same_date_by_id(tmp_path):
     assert result == [txn_a, txn_b]
 
 # ---------------------------------------------------------------------------
-# v1 (V1-3): update(), schema 2 and source_rule_id
+# v1: update(), schema 2 and source_rule_id
 # ---------------------------------------------------------------------------
 
 V0_FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "v0_transactions.json"
@@ -550,7 +550,7 @@ class TestUpgradeFromV0File:
 
 
 class TestStrictLoading:
-    """Loading is as strict as for budgets and rules (refactor after V1-9)."""
+    """Loading is as strict as for budgets and rules."""
 
     GOOD = {
         "id": "12345678-1234-5678-1234-567812345678", "type": "expense", "amount": "10.00",
@@ -569,7 +569,7 @@ class TestStrictLoading:
             JsonTransactionRepository(path=repo_path).load()
 
     def test_amounts_with_more_than_two_decimals_still_load(self, repo_path: Path) -> None:
-        """v0 accepted them; D21 only applies to new and edited amounts."""
+        """v0 accepted them; the 2-decimal rule only applies to new and edited amounts."""
         repo_path.write_text(json.dumps({"schema_version": 1, "transactions": [{**self.GOOD, "amount": "10.999"}]}))
         repo = JsonTransactionRepository(path=repo_path)
         repo.load()

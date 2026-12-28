@@ -61,7 +61,7 @@ class Ledger:
         description: str,
         date: str,
     ) -> Transaction:
-        """Replace every editable field of a transaction, then save (F12, D5).
+        """Replace every editable field of a transaction, then save (F12).
 
         All fields are validated before anything changes, so a failed edit
         leaves both memory and the file untouched. The id and the link to a

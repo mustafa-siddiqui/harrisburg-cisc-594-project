@@ -78,7 +78,7 @@ if submitted:
         st.error(error_message(exc))
     else:
         if draft.start_date < today and svc.recurring.preview(draft) > 0:
-            st.session_state[PENDING_KEY] = draft  # ask first (D18)
+            st.session_state[PENDING_KEY] = draft  # ask first
         else:
             create_rule(draft)
 

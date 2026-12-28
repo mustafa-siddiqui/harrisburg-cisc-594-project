@@ -66,7 +66,7 @@ def test_future_start_adds_nothing_yet(ui) -> None:
 
 
 def test_past_start_asks_first_then_creates_the_shown_count(ui) -> None:
-    """D18: the user sees how many past transactions will be added and confirms."""
+    """The user sees how many past transactions will be added and confirms."""
     at = fill(ui.open("recurring"), start=D(2026, 1, 31))
     assert at.warning[0].value == (
         "The start date is in the past. Creating this will add 4 transactions now, "

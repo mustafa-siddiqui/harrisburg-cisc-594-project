@@ -1,4 +1,4 @@
-"""Unit and property tests for the budget status rule (F10, D12)."""
+"""Unit and property tests for the budget status rule (F10)."""
 
 from __future__ import annotations
 

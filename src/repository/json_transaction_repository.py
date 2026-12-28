@@ -92,7 +92,7 @@ def _deserialize(entry: Any) -> Transaction:
         )
     except (KeyError, ValueError, TypeError, AttributeError, InvalidOperation) as e:
         raise PersistenceError(message=f"Invalid transaction entry: {e!r}") from e
-    # Amounts with more than 2 decimal places still load: v0 allowed them (D21).
+    # Amounts with more than 2 decimal places still load: v0 allowed them.
     if not txn.amount.is_finite() or txn.amount <= 0:
         raise PersistenceError(message=f"Transaction {txn.id} must have a positive amount")
     return txn

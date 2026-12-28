@@ -149,7 +149,7 @@ class TestTransactionRepr:
 
 
 class TestSourceRuleId:
-    """v1 (V1-3): link from a generated transaction to its recurring rule."""
+    """v1: link from a generated transaction to its recurring rule."""
 
     def test_defaults_to_none_for_user_entered_transactions(self) -> None:
         txn = Transaction(
