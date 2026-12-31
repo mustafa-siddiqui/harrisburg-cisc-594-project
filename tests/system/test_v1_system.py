@@ -371,11 +371,11 @@ def test_st09_edit_moves_spending_between_months(ui: UiHarness, subtests: pytest
 
 # --- ST-10 to ST-16: recurring transactions and unreadable files ----------------------
 
-def test_st10_monthly_rule_from_jan_31_across_leap_february(ui: UiHarness, subtests: pytest.Subtests) -> None:
-    """A monthly rule on the 31st uses Feb 29 in a leap year and returns to the 31st afterwards."""
+def test_st10_monthly_rule_across_leap_february_until_end_date(ui: UiHarness, subtests: pytest.Subtests) -> None:
+    """A monthly rule on the 31st uses Feb 29 in a leap year, returns to the 31st, and stops after its end date."""
     ui.clock.set_today(D(2028, 1, 31))
     app: App = App(ui).open("recurring").create_rule(
-        "expense", "1200.00", "housing", "Rent", "monthly", D(2028, 1, 31))
+        "expense", "1200.00", "housing", "Rent", "monthly", D(2028, 1, 31), D(2028, 5, 31))
     with subtests.test("step 1"):
         assert app.warning() is None
         assert app.success() == "Created: Rent, monthly on day 31. Added 1 transaction."
@@ -399,8 +399,16 @@ def test_st10_monthly_rule_from_jan_31_across_leap_february(ui: UiHarness, subte
         (rule_row,) = app.rows(*RULE_COLUMNS)
         assert stored_dates(ui) == expected_dates
         assert {(t.amount, t.category, t.description) for t in stored(ui)} == {(Decimal("1200.00"), "housing", "Rent")}
-        assert (rule_row["Schedule"], rule_row["Next"], rule_row["Status"]) == (
-            "Monthly on day 31", "2028-05-31", "Active")
+        assert (rule_row["Schedule"], rule_row["Ends"], rule_row["Next"], rule_row["Status"]) == (
+            "Monthly on day 31", "2028-05-31", "2028-05-31", "Active")
+
+    ui.clock.set_today(D(2028, 7, 31))
+    app.open("recurring")
+    with subtests.test("step 7"):
+        ended_row: Dict[str, str]
+        (ended_row,) = app.rows(*RULE_COLUMNS)
+        assert stored_dates(ui) == expected_dates + [D(2028, 5, 31)]
+        assert (ended_row["Next"], ended_row["Status"]) == ("—", "Ended")
 
 
 def test_st11_weekly_rule_catches_up_after_long_gap(ui: UiHarness, subtests: pytest.Subtests) -> None:
