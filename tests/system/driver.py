@@ -26,8 +26,8 @@ class App:
 
     at: AppTest
 
-    def __init__(self, ui: UiHarness) -> None:
-        self.ui: UiHarness = ui
+    def __init__(self, ui_harness: UiHarness) -> None:
+        self.ui: UiHarness = ui_harness
 
     # --- Sessions and pages ---------------------------------------------------
 

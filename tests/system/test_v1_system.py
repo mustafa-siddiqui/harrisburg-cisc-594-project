@@ -48,22 +48,22 @@ ST01_ROWS: List[Dict[str, str]] = [
 
 # --- Helpers for setting up preconditions and reading files --------------------
 
-def stored(ui: UiHarness) -> List[Transaction]:
-    return ui.stored().list_all()
+def stored(ui_harness: UiHarness) -> List[Transaction]:
+    return ui_harness.stored().list_all()
 
 
-def stored_dates(ui: UiHarness) -> List[datetime.date]:
-    return [t.date for t in stored(ui)]
+def stored_dates(ui_harness: UiHarness) -> List[datetime.date]:
+    return [t.date for t in stored(ui_harness)]
 
 
-def stored_rules(ui: UiHarness) -> List[RecurringRule]:
-    repo: JsonRecurringRuleRepository = JsonRecurringRuleRepository(ui.rules_file)
+def stored_rules(ui_harness: UiHarness) -> List[RecurringRule]:
+    repo: JsonRecurringRuleRepository = JsonRecurringRuleRepository(ui_harness.rules_file)
     repo.load()
     return repo.list_all()
 
 
-def set_budgets(ui: UiHarness, **limits: str) -> None:
-    repo: JsonBudgetRepository = JsonBudgetRepository(ui.budgets_file)
+def set_budgets(ui_harness: UiHarness, **limits: str) -> None:
+    repo: JsonBudgetRepository = JsonBudgetRepository(ui_harness.budgets_file)
     repo.load()
     for category, limit in limits.items():
         repo.set(Budget(category, Decimal(limit)))
@@ -74,16 +74,16 @@ def file_bytes(path: Path) -> Optional[bytes]:
     return path.read_bytes() if path.exists() else None
 
 
-def confirmed_rule(ui: UiHarness, start: datetime.date) -> None:
+def confirmed_rule(ui_harness: UiHarness, start: datetime.date) -> None:
     """Precondition: a monthly Rent rule created and confirmed on the Recurring page."""
-    App(ui).open("recurring").create_rule("expense", "1200.00", "housing", "Rent", "monthly", start).confirm_rule()
+    App(ui_harness).open("recurring").create_rule("expense", "1200.00", "housing", "Rent", "monthly", start).confirm_rule()
 
 
 # --- ST-01 to ST-09: transactions, filtering and budgets --------------------------
 
-def test_st01_add_income_and_expenses_totals_agree(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st01_add_income_and_expenses_totals_agree(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Transactions added on the page appear in the list, balance, monthly figures, categories and trends."""
-    app: App = App(ui).open("transactions")
+    app: App = App(ui_harness).open("transactions")
     messages: List[str] = [
         "Added: 2026-05-01 · salary · May paycheck · $3,000.00",
         "Added: 2026-05-02 · housing · Rent · -$1,200.00",
@@ -117,19 +117,19 @@ def test_st01_add_income_and_expenses_totals_agree(ui: UiHarness, subtests: pyte
             {"Month": "2026-05", "Income": "$3,000.00", "Expenses": "$1,242.50", "Net": "$1,757.50"},
         ]
     with subtests.test("step 10"):
-        assert len(json.loads(ui.transactions_file.read_text())["transactions"]) == 4
+        assert len(json.loads(ui_harness.transactions_file.read_text())["transactions"]) == 4
 
 
-def test_st02_delete_is_permanent_across_restart(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st02_delete_is_permanent_across_restart(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Delete needs confirmation, removes the transaction, and it stays gone after a restart."""
-    groceries: Transaction = ui.seed(*ST01_ROWS)[2]
-    app: App = App(ui).open("transactions").choose(groceries.id)
+    groceries: Transaction = ui_harness.seed(*ST01_ROWS)[2]
+    app: App = App(ui_harness).open("transactions").choose(groceries.id)
 
     app.delete(confirm=False)
     with subtests.test("step 1"):
         assert app.warning() == "Tick the confirmation box to delete."
         assert app.subheader("All transactions") == "All transactions (4)"
-        assert len(stored(ui)) == 4
+        assert len(stored(ui_harness)) == 4
     app.delete(confirm=True)
     with subtests.test("step 2"):
         assert app.success() == "Deleted: 2026-05-03 · food · Groceries · -$42.50"
@@ -143,9 +143,9 @@ def test_st02_delete_is_permanent_across_restart(ui: UiHarness, subtests: pytest
         assert app.metric("Balance (all time)") == "$1,742.50"
 
 
-def test_st03_invalid_input_shows_error_and_saves_nothing(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st03_invalid_input_shows_error_and_saves_nothing(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Each class of invalid input on every form shows its error and leaves the data files untouched."""
-    app: App = App(ui).open("transactions")
+    app: App = App(ui_harness).open("transactions")
     cases: List[Tuple[str, str, str]] = [
         ("", "Groceries", "Amount: must not be empty"),
         ("abc", "Groceries", "Amount: not a valid decimal"),
@@ -160,33 +160,33 @@ def test_st03_invalid_input_shows_error_and_saves_nothing(ui: UiHarness, subtest
         with subtests.test(f"step {step}"):
             assert (app.error() or "").startswith(error), app.error()
             assert app.success() is None
-            assert not ui.transactions_file.exists()
+            assert not ui_harness.transactions_file.exists()
 
     dinner: Transaction
-    (dinner,) = ui.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
-    before: Optional[bytes] = file_bytes(ui.transactions_file)
+    (dinner,) = ui_harness.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
+    before: Optional[bytes] = file_bytes(ui_harness.transactions_file)
     app.open("transactions").choose(dinner.id).edit(dinner.id, amount="3.141")
     with subtests.test("step 8"):
         assert (app.error() or "").startswith("Amount: must have at most 2 decimal places"), app.error()
-        assert ui.stored().get(dinner.id).amount == Decimal("50.00")
-        assert file_bytes(ui.transactions_file) == before
+        assert ui_harness.stored().get(dinner.id).amount == Decimal("50.00")
+        assert file_bytes(ui_harness.transactions_file) == before
 
     app.go("budgets").set_budget("food", "0")
     with subtests.test("step 9"):
         assert (app.error() or "").startswith("Monthly limit: must be greater than zero"), app.error()
-        assert not ui.budgets_file.exists()
+        assert not ui_harness.budgets_file.exists()
 
     app.go("recurring").create_rule("expense", "10.00", "food", "Lunch", "monthly", D(2026, 6, 1), D(2026, 5, 31))
     with subtests.test("step 10"):
         assert app.error() == "End date: must not be before the start date"
-        assert not ui.rules_file.exists()
-        assert file_bytes(ui.transactions_file) == before
+        assert not ui_harness.rules_file.exists()
+        assert file_bytes(ui_harness.transactions_file) == before
 
 
-def test_st04_v0_data_file_opens_without_loss(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st04_v0_data_file_opens_without_loss(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """A file written by v0 opens unchanged, and the first save upgrades it with every old field kept."""
-    ui.transactions_file.write_bytes(V0_FILE.read_bytes())
-    app: App = App(ui).open("transactions")
+    ui_harness.transactions_file.write_bytes(V0_FILE.read_bytes())
+    app: App = App(ui_harness).open("transactions")
 
     with subtests.test("step 1"):
         assert app.error() is None
@@ -196,13 +196,13 @@ def test_st04_v0_data_file_opens_without_loss(ui: UiHarness, subtests: pytest.Su
     with subtests.test("step 2"):
         assert app.metric("Balance (all time)") == "-$999,999,997,584.99"
     with subtests.test("step 3"):
-        assert file_bytes(ui.transactions_file) == V0_FILE.read_bytes()
+        assert file_bytes(ui_harness.transactions_file) == V0_FILE.read_bytes()
     app.go("transactions").add("expense", "5.00", "food", "Coffee", D(2026, 5, 15))
     with subtests.test("step 4"):
         assert app.success() == "Added: 2026-05-15 · food · Coffee · -$5.00"
 
     with subtests.test("step 5"):
-        saved: Dict[str, Any] = json.loads(ui.transactions_file.read_text())
+        saved: Dict[str, Any] = json.loads(ui_harness.transactions_file.read_text())
         by_id: Dict[str, Dict[str, Any]] = {e["id"]: e for e in saved["transactions"]}
         assert saved["schema_version"] == 2
         assert len(saved["transactions"]) == 5
@@ -210,12 +210,12 @@ def test_st04_v0_data_file_opens_without_loss(ui: UiHarness, subtests: pytest.Su
             assert by_id.get(old["id"]) == {**old, "source_rule_id": None}
 
 
-def test_st05_edit_updates_every_view(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st05_edit_updates_every_view(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Editing amount, category, description and date updates the list, balance, categories and trends, and persists."""
     dinner: Transaction
-    _, dinner = ui.seed(txn("income", "1000.00", "salary", "Pay", "2026-05-01"),
+    _, dinner = ui_harness.seed(txn("income", "1000.00", "salary", "Pay", "2026-05-01"),
                         txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
-    app: App = App(ui).open("transactions").choose(dinner.id)
+    app: App = App(ui_harness).open("transactions").choose(dinner.id)
     with subtests.test("step 1"):
         assert app.edit_form(dinner.id) == {
             "type": "expense", "amount": "50.00", "category": "food", "description": "Dinner",
@@ -227,7 +227,7 @@ def test_st05_edit_updates_every_view(ui: UiHarness, subtests: pytest.Subtests) 
 
     def check_list_and_disk() -> None:
         assert sorted(app.column("Description", *TRANSACTION_COLUMNS)) == ["Concert", "Pay"]
-        assert [t.id for t in stored(ui) if t.description == "Concert"] == [dinner.id]
+        assert [t.id for t in stored(ui_harness) if t.description == "Concert"] == [dinner.id]
 
     def check_dashboard() -> None:
         app.go("dashboard")
@@ -247,16 +247,16 @@ def test_st05_edit_updates_every_view(ui: UiHarness, subtests: pytest.Subtests) 
         check_dashboard()
 
 
-def test_st06_date_range_includes_both_boundary_days(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st06_date_range_includes_both_boundary_days(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """The range filter is inclusive, applies on every page and section except the balance, and handles bad ranges."""
-    ui.seed(
+    ui_harness.seed(
         txn("expense", "10.00", "food", "April 30", "2026-04-30"),
         txn("expense", "20.00", "food", "May 1", "2026-05-01"),
         txn("income", "500.00", "salary", "May 15", "2026-05-15"),
         txn("expense", "30.00", "housing", "May 31", "2026-05-31"),
         txn("expense", "40.00", "housing", "June 1", "2026-06-01"),
     )
-    app: App = App(ui).open("transactions")
+    app: App = App(ui_harness).open("transactions")
     with subtests.test("step 1"):
         assert app.at.checkbox(key="filter_on").value is False
         assert app.subheader("All transactions") == "All transactions (5)"
@@ -293,9 +293,9 @@ def test_st06_date_range_includes_both_boundary_days(ui: UiHarness, subtests: py
         assert app.subheader("All transactions") == "All transactions (5)"
 
 
-def test_st07_create_replace_and_remove_budget(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st07_create_replace_and_remove_budget(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Budgets can be added, replaced and removed on the Budgets page, and the result persists."""
-    app: App = App(ui).open("budgets")
+    app: App = App(ui_harness).open("budgets")
     with subtests.test("step 1"):
         assert app.info() == "No budgets yet."
     app.set_budget("food", "450")
@@ -319,16 +319,16 @@ def test_st07_create_replace_and_remove_budget(ui: UiHarness, subtests: pytest.S
     app.open("budgets")
     with subtests.test("step 7"):
         assert app.rows(*BUDGET_LIST_COLUMNS) == [{"Category": "food", "Monthly limit": "$500.50"}]
-        assert json.loads(ui.budgets_file.read_text())["budgets"] == [
+        assert json.loads(ui_harness.budgets_file.read_text())["budgets"] == [
             {"category": "food", "monthly_limit": "500.50"}]
 
 
-def test_st08_spending_crosses_80_and_100_percent(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st08_spending_crosses_80_and_100_percent(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Budget status changes exactly at 80% and above 100% of the limit, counting only this month's expenses."""
-    set_budgets(ui, food="100")
-    ui.seed(txn("income", "3000.00", "salary", "Pay", "2026-05-01"),
+    set_budgets(ui_harness, food="100")
+    ui_harness.seed(txn("income", "3000.00", "salary", "Pay", "2026-05-01"),
             txn("expense", "500.00", "food", "Last month", "2026-04-30"))
-    app: App = App(ui).open("transactions")
+    app: App = App(ui_harness).open("transactions")
     expected: List[Tuple[str, str, str, str]] = [
         ("79.99", "$79.99", "$20.01", "On Track"), ("0.01", "$80.00", "$20.00", "Warning"),
         ("20.00", "$100.00", "$0.00", "Warning"), ("0.01", "$100.01", "-$0.01", "Over"),
@@ -341,14 +341,14 @@ def test_st08_spending_crosses_80_and_100_percent(ui: UiHarness, subtests: pytes
             assert (row["Spent"], row["Remaining"], row["Status"]) == (spent, remaining, status)
 
 
-def test_st09_edit_moves_spending_between_months(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st09_edit_moves_spending_between_months(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Moving an expense to another month by editing it changes both months' budget status."""
-    set_budgets(ui, food="100")
+    set_budgets(ui_harness, food="100")
     dinner: Transaction
-    _, dinner, _ = ui.seed(txn("expense", "60.00", "food", "Base April", "2026-04-05"),
+    _, dinner, _ = ui_harness.seed(txn("expense", "60.00", "food", "Base April", "2026-04-05"),
                            txn("expense", "30.00", "food", "Dinner", "2026-05-10"),
                            txn("expense", "55.00", "food", "Base May", "2026-05-02"))
-    app: App = App(ui).open().filter_on().set_range(D(2026, 4, 1), D(2026, 5, 31))
+    app: App = App(ui_harness).open().filter_on().set_range(D(2026, 4, 1), D(2026, 5, 31))
 
     def by_month() -> Dict[str, Tuple[str, str]]:
         return {r["Month"]: (r["Spent"], r["Status"]) for r in app.rows(*BUDGET_RANGE_COLUMNS)}
@@ -371,10 +371,10 @@ def test_st09_edit_moves_spending_between_months(ui: UiHarness, subtests: pytest
 
 # --- ST-10 to ST-16: recurring transactions and unreadable files ----------------------
 
-def test_st10_monthly_rule_across_leap_february_until_end_date(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st10_monthly_rule_across_leap_february_until_end_date(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """A monthly rule on the 31st uses Feb 29 in a leap year, returns to the 31st, and stops after its end date."""
-    ui.clock.set_today(D(2028, 1, 31))
-    app: App = App(ui).open("recurring").create_rule(
+    ui_harness.clock.set_today(D(2028, 1, 31))
+    app: App = App(ui_harness).open("recurring").create_rule(
         "expense", "1200.00", "housing", "Rent", "monthly", D(2028, 1, 31), D(2028, 5, 31))
     with subtests.test("step 1"):
         assert app.warning() is None
@@ -386,64 +386,64 @@ def test_st10_monthly_rule_across_leap_february_until_end_date(ui: UiHarness, su
         (D(2028, 4, 30), D(2028, 4, 30)),
     ]
     for step, (today, new_date) in enumerate(visits, start=2):
-        ui.clock.set_today(today)
-        App(ui).open()
+        ui_harness.clock.set_today(today)
+        App(ui_harness).open()
         if new_date:
             expected_dates.append(new_date)
         with subtests.test(f"step {step}"):
-            assert stored_dates(ui) == expected_dates
+            assert stored_dates(ui_harness) == expected_dates
 
     app.open("recurring")
     with subtests.test("step 6"):
         rule_row: Dict[str, str]
         (rule_row,) = app.rows(*RULE_COLUMNS)
-        assert stored_dates(ui) == expected_dates
-        assert {(t.amount, t.category, t.description) for t in stored(ui)} == {(Decimal("1200.00"), "housing", "Rent")}
+        assert stored_dates(ui_harness) == expected_dates
+        assert {(t.amount, t.category, t.description) for t in stored(ui_harness)} == {(Decimal("1200.00"), "housing", "Rent")}
         assert (rule_row["Schedule"], rule_row["Ends"], rule_row["Next"], rule_row["Status"]) == (
             "Monthly on day 31", "2028-05-31", "2028-05-31", "Active")
 
-    ui.clock.set_today(D(2028, 7, 31))
+    ui_harness.clock.set_today(D(2028, 7, 31))
     app.open("recurring")
     with subtests.test("step 7"):
         ended_row: Dict[str, str]
         (ended_row,) = app.rows(*RULE_COLUMNS)
-        assert stored_dates(ui) == expected_dates + [D(2028, 5, 31)]
+        assert stored_dates(ui_harness) == expected_dates + [D(2028, 5, 31)]
         assert (ended_row["Next"], ended_row["Status"]) == ("—", "Ended")
 
 
-def test_st11_weekly_rule_catches_up_after_long_gap(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st11_weekly_rule_catches_up_after_long_gap(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """A weekly rule adds every missed week, once each, when the app is opened after ten weeks."""
-    app: App = App(ui).open("recurring").create_rule("expense", "15.00", "food", "Lunch", "weekly", D(2026, 5, 15))
+    app: App = App(ui_harness).open("recurring").create_rule("expense", "15.00", "food", "Lunch", "weekly", D(2026, 5, 15))
     with subtests.test("step 1"):
         if app.success() == "Created: Lunch, weekly on friday. Added 1 transaction.":
             pytest.xfail("DEF-1: the confirmation message lowercases the weekday")
         assert app.success() == "Created: Lunch, weekly on Friday. Added 1 transaction."
-    ui.clock.set_today(D(2026, 7, 24))
+    ui_harness.clock.set_today(D(2026, 7, 24))
     app.open()
     with subtests.test("step 2"):
         assert app.toasts() == ["Added 10 recurring transactions due by today."]
     with subtests.test("step 3"):
         fridays: List[datetime.date] = [D(2026, 5, 15) + datetime.timedelta(weeks=n) for n in range(11)]
-        assert stored_dates(ui) == fridays
+        assert stored_dates(ui_harness) == fridays
     app.open()
     with subtests.test("step 4"):
         assert app.toasts() == []
-        assert len(stored(ui)) == 11
+        assert len(stored(ui_harness)) == 11
 
 
-def test_st12_restarts_create_no_duplicates(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st12_restarts_create_no_duplicates(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """An unconfirmed rule is never saved, and repeated restarts never add a transaction twice."""
-    app: App = App(ui).open("recurring").create_rule(
+    app: App = App(ui_harness).open("recurring").create_rule(
         "expense", "1200.00", "housing", "Rent", "monthly", D(2026, 3, 1))
     with subtests.test("step 1"):
         assert app.warning() == ("The start date is in the past. Creating this will add 3 transactions now, "
                                  "dated 2026-03-01 to 2026-05-01.")
-        assert not ui.rules_file.exists()
-        assert not ui.transactions_file.exists()
+        assert not ui_harness.rules_file.exists()
+        assert not ui_harness.transactions_file.exists()
     app.open("recurring")
     with subtests.test("step 2"):
-        assert stored_rules(ui) == []
-        assert not ui.transactions_file.exists()
+        assert stored_rules(ui_harness) == []
+        assert not ui_harness.transactions_file.exists()
         assert not app.has_button("confirm_rule")
     app.create_rule("expense", "1200.00", "housing", "Rent", "monthly", D(2026, 3, 1))
     label: str = app.button_label("confirm_rule")
@@ -452,39 +452,39 @@ def test_st12_restarts_create_no_duplicates(ui: UiHarness, subtests: pytest.Subt
         assert label == "Create and add 3 transactions"
         assert app.success() == "Created: Rent, monthly on day 1. Added 3 transactions."
 
-    before: Tuple[Optional[bytes], Optional[bytes]] = (file_bytes(ui.transactions_file), file_bytes(ui.rules_file))
+    before: Tuple[Optional[bytes], Optional[bytes]] = (file_bytes(ui_harness.transactions_file), file_bytes(ui_harness.rules_file))
     toasts: List[str] = []
     for _ in range(5):
         for page in PAGE_NAMES:
-            toasts += App(ui).open(page).toasts()
+            toasts += App(ui_harness).open(page).toasts()
     with subtests.test("step 4"):
         assert toasts == []
-        assert stored_dates(ui) == [D(2026, 3, 1), D(2026, 4, 1), D(2026, 5, 1)]
-        assert len(stored_rules(ui)) == 1
-        assert (file_bytes(ui.transactions_file), file_bytes(ui.rules_file)) == before
+        assert stored_dates(ui_harness) == [D(2026, 3, 1), D(2026, 4, 1), D(2026, 5, 1)]
+        assert len(stored_rules(ui_harness)) == 1
+        assert (file_bytes(ui_harness.transactions_file), file_bytes(ui_harness.rules_file)) == before
 
 
-def test_st13_deleted_generated_transaction_does_not_return(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st13_deleted_generated_transaction_does_not_return(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """A deleted recurring transaction stays deleted through restarts and later generation."""
-    confirmed_rule(ui, D(2026, 3, 1))
-    april: Transaction = next(t for t in stored(ui) if t.date == D(2026, 4, 1))
-    app: App = App(ui).open("transactions").choose(april.id).delete(confirm=True)
+    confirmed_rule(ui_harness, D(2026, 3, 1))
+    april: Transaction = next(t for t in stored(ui_harness) if t.date == D(2026, 4, 1))
+    app: App = App(ui_harness).open("transactions").choose(april.id).delete(confirm=True)
     with subtests.test("step 1"):
         assert app.success() == "Deleted: 2026-04-01 · housing · Rent · -$1,200.00"
     for _ in range(3):
-        App(ui).open()
+        App(ui_harness).open()
     with subtests.test("step 2"):
-        assert stored_dates(ui) == [D(2026, 3, 1), D(2026, 5, 1)]
-    ui.clock.set_today(D(2026, 6, 1))
-    App(ui).open()
+        assert stored_dates(ui_harness) == [D(2026, 3, 1), D(2026, 5, 1)]
+    ui_harness.clock.set_today(D(2026, 6, 1))
+    App(ui_harness).open()
     with subtests.test("step 3"):
-        assert stored_dates(ui) == [D(2026, 3, 1), D(2026, 5, 1), D(2026, 6, 1)]
+        assert stored_dates(ui_harness) == [D(2026, 3, 1), D(2026, 5, 1), D(2026, 6, 1)]
 
 
-def test_st14_cancelled_rule_adds_nothing_and_keeps_history(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st14_cancelled_rule_adds_nothing_and_keeps_history(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Cancelling needs confirmation, stops the rule for good, and keeps the transactions it already added."""
-    confirmed_rule(ui, D(2026, 4, 1))
-    app: App = App(ui).open("recurring").cancel_rule(confirm=False)
+    confirmed_rule(ui_harness, D(2026, 4, 1))
+    app: App = App(ui_harness).open("recurring").cancel_rule(confirm=False)
     with subtests.test("step 1"):
         assert app.warning() == "Tick the confirmation box to cancel."
         assert app.rows(*RULE_COLUMNS)[0]["Status"] == "Active"
@@ -495,17 +495,17 @@ def test_st14_cancelled_rule_adds_nothing_and_keeps_history(ui: UiHarness, subte
         row: Dict[str, str] = app.rows(*RULE_COLUMNS)[0]
         assert (row["Status"], row["Next"]) == ("Cancelled 2026-05-15", "—")
         assert app.subheader("Cancel a recurring transaction") is None
-    ui.clock.set_today(D(2026, 9, 1))
-    App(ui).open()
+    ui_harness.clock.set_today(D(2026, 9, 1))
+    App(ui_harness).open()
     with subtests.test("step 4"):
-        assert stored_dates(ui) == [D(2026, 4, 1), D(2026, 5, 1)]
+        assert stored_dates(ui_harness) == [D(2026, 4, 1), D(2026, 5, 1)]
 
 
-def test_st15_recurring_expense_pushes_budget_to_over(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st15_recurring_expense_pushes_budget_to_over(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Weekly recurring expenses count toward the month's budget, and a new month starts fresh."""
-    set_budgets(ui, food="100")
-    ui.clock.set_today(D(2026, 5, 1))
-    app: App = App(ui).open("recurring").create_rule(
+    set_budgets(ui_harness, food="100")
+    ui_harness.clock.set_today(D(2026, 5, 1))
+    app: App = App(ui_harness).open("recurring").create_rule(
         "expense", "30.00", "food", "Meal kit", "weekly", D(2026, 5, 1))
     app.go("dashboard")
     visits: List[Tuple[Optional[datetime.date], str, str, str]] = [
@@ -517,29 +517,29 @@ def test_st15_recurring_expense_pushes_budget_to_over(ui: UiHarness, subtests: p
     ]
     for step, (today, heading, spent, status) in enumerate(visits, start=1):
         if today is not None:
-            ui.clock.set_today(today)
+            ui_harness.clock.set_today(today)
             app.open()
         with subtests.test(f"step {step}"):
             row: Dict[str, str] = app.budget_row("food", *BUDGET_COLUMNS)
             assert (app.subheader("Budget status"), row["Spent"], row["Status"]) == (heading, spent, status)
 
 
-def test_st16_unreadable_data_file_stops_app_and_is_left_unchanged(ui: UiHarness, subtests: pytest.Subtests) -> None:
+def test_st16_unreadable_data_file_stops_app_and_is_left_unchanged(ui_harness: UiHarness, subtests: pytest.Subtests) -> None:
     """Every page refuses to run on an unreadable data file, explains why, and writes nothing."""
     bad_files: List[Tuple[Path, str]] = [
-        (ui.transactions_file, "{not json"),
-        (ui.transactions_file, '{"schema_version": 99, "transactions": []}'),
-        (ui.budgets_file, '{"schema_version": 1, "budgets": [{"category": "food", "monthly_limit": "-1"}]}'),
-        (ui.rules_file, '{"schema_version": 1, "recurring_rules": [{"id": "broken"}]}'),
+        (ui_harness.transactions_file, "{not json"),
+        (ui_harness.transactions_file, '{"schema_version": 99, "transactions": []}'),
+        (ui_harness.budgets_file, '{"schema_version": 1, "budgets": [{"category": "food", "monthly_limit": "-1"}]}'),
+        (ui_harness.rules_file, '{"schema_version": 1, "recurring_rules": [{"id": "broken"}]}'),
     ]
     for step, (path, content) in enumerate(bad_files, start=1):
-        for leftover in ui.data_dir.iterdir():
+        for leftover in ui_harness.data_dir.iterdir():
             leftover.unlink()
         path.write_text(content)
         with subtests.test(f"step {step}"):
             for page in PAGE_NAMES:
-                app: App = App(ui).open(page)
+                app: App = App(ui_harness).open(page)
                 assert (app.error() or "").startswith(LOAD_ERROR), (page, app.error())
                 assert len(app.at.title) == 0, page
             assert path.read_text() == content
-            assert sorted(p.name for p in ui.data_dir.iterdir()) == [path.name]
+            assert sorted(p.name for p in ui_harness.data_dir.iterdir()) == [path.name]

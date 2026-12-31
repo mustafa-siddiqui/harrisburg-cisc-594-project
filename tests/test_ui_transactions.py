@@ -29,21 +29,21 @@ def fill_add_form(at, *, type="expense", amount="42.50", category="food", descri
 
 
 class TestAdd:
-    def test_empty_store_shows_empty_state(self, ui) -> None:
-        at = ui.open("transactions")
+    def test_empty_store_shows_empty_state(self, ui_harness) -> None:
+        at = ui_harness.open("transactions")
         assert not at.exception
         assert at.info[0].value == "No transactions yet."
 
-    def test_date_defaults_to_today(self, ui) -> None:
-        at = ui.open("transactions")
-        assert at.date_input(key="add_date").value == ui.clock.today()
+    def test_date_defaults_to_today(self, ui_harness) -> None:
+        at = ui_harness.open("transactions")
+        assert at.date_input(key="add_date").value == ui_harness.clock.today()
 
-    def test_add_expense_saves_and_lists_it(self, ui) -> None:
-        at = fill_add_form(ui.open("transactions"))
+    def test_add_expense_saves_and_lists_it(self, ui_harness) -> None:
+        at = fill_add_form(ui_harness.open("transactions"))
         assert not at.exception and not at.error
         assert at.success[0].value == "Added: 2026-05-15 · food · Groceries · -$42.50"
 
-        stored = ui.stored().list_all()
+        stored = ui_harness.stored().list_all()
         assert len(stored) == 1
         assert stored[0].type is TransactionType.EXPENSE
         assert stored[0].amount == Decimal("42.50")
@@ -52,9 +52,9 @@ class TestAdd:
         table = at.dataframe[0].value
         assert list(table["Amount"]) == ["-$42.50"]
 
-    def test_add_income_with_chosen_date(self, ui) -> None:
+    def test_add_income_with_chosen_date(self, ui_harness) -> None:
         at = fill_add_form(
-            ui.open("transactions"),
+            ui_harness.open("transactions"),
             type="income",
             amount="2500",
             category="salary",
@@ -62,7 +62,7 @@ class TestAdd:
             date=datetime.date(2026, 4, 30),
         )
         assert at.success[0].value == "Added: 2026-04-30 · salary · Paycheck · $2,500.00"
-        assert ui.stored().list_all()[0].type is TransactionType.INCOME
+        assert ui_harness.stored().list_all()[0].type is TransactionType.INCOME
 
     @pytest.mark.parametrize(
         "amount, description, expected_error",
@@ -75,58 +75,58 @@ class TestAdd:
             ("10.00", "   ", "Description: must not be empty"),
         ],
     )
-    def test_invalid_input_shows_error_and_saves_nothing(self, ui, amount, description, expected_error) -> None:
-        at = fill_add_form(ui.open("transactions"), amount=amount, description=description)
+    def test_invalid_input_shows_error_and_saves_nothing(self, ui_harness, amount, description, expected_error) -> None:
+        at = fill_add_form(ui_harness.open("transactions"), amount=amount, description=description)
         assert not at.exception
         assert at.error[0].value.startswith(expected_error)
         assert not at.success
-        assert ui.stored().list_all() == []
+        assert ui_harness.stored().list_all() == []
 
-    def test_list_is_newest_first(self, ui) -> None:
-        ui.seed(
+    def test_list_is_newest_first(self, ui_harness) -> None:
+        ui_harness.seed(
             txn("expense", "1.00", "food", "older", "2026-01-01"),
             txn("expense", "2.00", "food", "newer", "2026-03-01"),
         )
-        table = ui.open("transactions").dataframe[0].value
+        table = ui_harness.open("transactions").dataframe[0].value
         assert list(table["Description"]) == ["newer", "older"]
 
 
 class TestDelete:
-    def test_delete_requires_confirmation(self, ui) -> None:
-        ui.seed(txn("expense", "5.00", "food", "Coffee", "2026-05-01"))
-        at = ui.open("transactions")
+    def test_delete_requires_confirmation(self, ui_harness) -> None:
+        ui_harness.seed(txn("expense", "5.00", "food", "Coffee", "2026-05-01"))
+        at = ui_harness.open("transactions")
         at.button(key="delete_button").click().run()
         assert at.warning[0].value == "Tick the confirmation box to delete."
-        assert len(ui.stored().list_all()) == 1
+        assert len(ui_harness.stored().list_all()) == 1
 
-    def test_confirmed_delete_removes_from_disk(self, ui) -> None:
-        keep, remove = ui.seed(
+    def test_confirmed_delete_removes_from_disk(self, ui_harness) -> None:
+        keep, remove = ui_harness.seed(
             txn("expense", "5.00", "food", "Keep", "2026-05-01"),
             txn("expense", "7.00", "food", "Remove", "2026-05-02"),
         )
-        at = ui.open("transactions")
+        at = ui_harness.open("transactions")
         at.selectbox(key="manage_choice").set_value(str(remove.id))
         at.checkbox(key="delete_confirm").check()
         at.button(key="delete_button").click().run()
 
         assert at.success[0].value == "Deleted: 2026-05-02 · food · Remove · -$7.00"
-        assert [t.id for t in ui.stored().list_all()] == [keep.id]
+        assert [t.id for t in ui_harness.stored().list_all()] == [keep.id]
 
-    def test_delete_survives_restart(self, ui) -> None:
-        (only,) = ui.seed(txn("expense", "5.00", "food", "Coffee", "2026-05-01"))
-        at = ui.open("transactions")
+    def test_delete_survives_restart(self, ui_harness) -> None:
+        (only,) = ui_harness.seed(txn("expense", "5.00", "food", "Coffee", "2026-05-01"))
+        at = ui_harness.open("transactions")
         at.selectbox(key="manage_choice").set_value(str(only.id))
         at.checkbox(key="delete_confirm").check()
         at.button(key="delete_button").click().run()
 
-        reopened = ui.open("transactions")
+        reopened = ui_harness.open("transactions")
         assert reopened.info[0].value == "No transactions yet."
 
 
 class TestPersistenceAndErrors:
-    def test_saved_transactions_appear_after_restart(self, ui) -> None:
-        fill_add_form(ui.open("transactions"))
-        table = ui.open("transactions").dataframe[0].value
+    def test_saved_transactions_appear_after_restart(self, ui_harness) -> None:
+        fill_add_form(ui_harness.open("transactions"))
+        table = ui_harness.open("transactions").dataframe[0].value
         assert list(table["Description"]) == ["Groceries"]
 
     @pytest.mark.parametrize("page", ["dashboard", "transactions"])
@@ -135,13 +135,13 @@ class TestPersistenceAndErrors:
         ["{not json", '{"schema_version": 99, "transactions": []}'],
         ids=["malformed", "unknown-schema"],
     )
-    def test_unreadable_file_shows_error_and_is_left_unchanged(self, ui, page, content) -> None:
-        ui.transactions_file.write_text(content, encoding="utf-8")
-        at = ui.open(page)
+    def test_unreadable_file_shows_error_and_is_left_unchanged(self, ui_harness, page, content) -> None:
+        ui_harness.transactions_file.write_text(content, encoding="utf-8")
+        at = ui_harness.open(page)
         assert not at.exception
         assert at.error[0].value.startswith("Your data could not be loaded")
         assert not at.text_input  # the page stopped before showing any form
-        assert ui.transactions_file.read_text(encoding="utf-8") == content
+        assert ui_harness.transactions_file.read_text(encoding="utf-8") == content
 
 
 class TestV0DataFile:
@@ -149,18 +149,18 @@ class TestV0DataFile:
 
     FIXTURE = Path(__file__).parent / "fixtures" / "v0_transactions.json"
 
-    def test_v0_file_opens_and_lists_every_transaction(self, ui) -> None:
-        ui.transactions_file.write_bytes(self.FIXTURE.read_bytes())
-        at = ui.open("transactions")
+    def test_v0_file_opens_and_lists_every_transaction(self, ui_harness) -> None:
+        ui_harness.transactions_file.write_bytes(self.FIXTURE.read_bytes())
+        at = ui_harness.open("transactions")
         assert not at.exception and not at.error
         table = at.dataframe[0].value
         assert len(table) == 4
         assert "-$999,999,999,999.99" in list(table["Amount"])
 
-    def test_adding_after_opening_v0_file_upgrades_it_and_keeps_old_rows(self, ui) -> None:
-        ui.transactions_file.write_bytes(self.FIXTURE.read_bytes())
-        fill_add_form(ui.open("transactions"))
-        on_disk = json.loads(ui.transactions_file.read_text())
+    def test_adding_after_opening_v0_file_upgrades_it_and_keeps_old_rows(self, ui_harness) -> None:
+        ui_harness.transactions_file.write_bytes(self.FIXTURE.read_bytes())
+        fill_add_form(ui_harness.open("transactions"))
+        on_disk = json.loads(ui_harness.transactions_file.read_text())
         assert on_disk["schema_version"] == 2
         assert len(on_disk["transactions"]) == 5
 
@@ -174,9 +174,9 @@ def button(at, label: str):
 class TestEdit:
     """ST-05: edit a transaction; every view reflects it (F12)."""
 
-    def test_form_is_prefilled_with_the_chosen_transaction(self, ui) -> None:
-        (t,) = ui.seed(txn("expense", "12.34", "transportation", "Bus pass", "2026-05-02"))
-        at = ui.open("transactions")
+    def test_form_is_prefilled_with_the_chosen_transaction(self, ui_harness) -> None:
+        (t,) = ui_harness.seed(txn("expense", "12.34", "transportation", "Bus pass", "2026-05-02"))
+        at = ui_harness.open("transactions")
         sid = str(t.id)
         assert at.selectbox(key=f"edit_type_{sid}").value == "expense"
         assert at.text_input(key=f"edit_amount_{sid}").value == "12.34"
@@ -184,19 +184,19 @@ class TestEdit:
         assert at.text_input(key=f"edit_description_{sid}").value == "Bus pass"
         assert at.date_input(key=f"edit_date_{sid}").value == datetime.date(2026, 5, 2)
 
-    def test_picking_another_transaction_refills_the_form(self, ui) -> None:
-        first, second = ui.seed(
+    def test_picking_another_transaction_refills_the_form(self, ui_harness) -> None:
+        first, second = ui_harness.seed(
             txn("expense", "1.00", "food", "First", "2026-05-01"),
             txn("expense", "2.00", "food", "Second", "2026-05-02"),
         )
-        at = ui.open("transactions")
+        at = ui_harness.open("transactions")
         at.selectbox(key="manage_choice").set_value(str(first.id)).run()
         assert at.text_input(key=f"edit_description_{first.id}").value == "First"
 
-    def test_edit_saves_and_updates_list_and_dashboard(self, ui) -> None:
-        ui.seed(txn("income", "1000.00", "salary", "Pay", "2026-05-01"))
-        (t,) = ui.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
-        at = ui.open("transactions")
+    def test_edit_saves_and_updates_list_and_dashboard(self, ui_harness) -> None:
+        ui_harness.seed(txn("income", "1000.00", "salary", "Pay", "2026-05-01"))
+        (t,) = ui_harness.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
+        at = ui_harness.open("transactions")
         sid = str(t.id)
         at.selectbox(key="manage_choice").set_value(sid).run()
         at.text_input(key=f"edit_amount_{sid}").input("75.50")
@@ -207,11 +207,11 @@ class TestEdit:
 
         assert not at.error
         assert at.success[0].value == "Saved: 2026-04-20 · entertainment · Concert · -$75.50"
-        stored = ui.stored().get(t.id)
+        stored = ui_harness.stored().get(t.id)
         assert (stored.amount, stored.category, stored.date) == (Decimal("75.50"), "entertainment", datetime.date(2026, 4, 20))
         assert "Concert" in list(at.dataframe[0].value["Description"])
 
-        dash = ui.open()
+        dash = ui_harness.open()
         assert metric(dash, "Balance (all time)").value == "$924.50"
         assert metric(dash, "Expenses").value == "$0.00"  # moved out of May (today is 2026-05-15)
 
@@ -223,12 +223,12 @@ class TestEdit:
             ("description", " ", "Description: must not be empty"),
         ],
     )
-    def test_invalid_edit_shows_error_and_changes_nothing(self, ui, widget, value, expected) -> None:
-        (t,) = ui.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
-        before = ui.transactions_file.read_bytes()
-        at = ui.open("transactions")
+    def test_invalid_edit_shows_error_and_changes_nothing(self, ui_harness, widget, value, expected) -> None:
+        (t,) = ui_harness.seed(txn("expense", "50.00", "food", "Dinner", "2026-05-10"))
+        before = ui_harness.transactions_file.read_bytes()
+        at = ui_harness.open("transactions")
         at.text_input(key=f"edit_{widget}_{t.id}").input(value)
         button(at, "Save changes").click().run()
         assert at.error[0].value.startswith(expected)
         assert not at.success
-        assert ui.transactions_file.read_bytes() == before
+        assert ui_harness.transactions_file.read_bytes() == before

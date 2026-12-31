@@ -31,120 +31,120 @@ def fill(at, *, amount="1200.00", category="housing", description="Rent", freque
     return at.run()
 
 
-def rules(ui):
-    repo = JsonRecurringRuleRepository(ui.rules_file)
+def rules(ui_harness):
+    repo = JsonRecurringRuleRepository(ui_harness.rules_file)
     repo.load()
     return repo.list_all()
 
 
-def dates(ui):
-    return [t.date for t in ui.stored().list_all()]
+def dates(ui_harness):
+    return [t.date for t in ui_harness.stored().list_all()]
 
 
-def test_empty_state(ui) -> None:
-    at = ui.open("recurring")
+def test_empty_state(ui_harness) -> None:
+    at = ui_harness.open("recurring")
     assert not at.exception
     assert at.info[0].value == "No recurring transactions yet."
 
 
-def test_start_today_creates_rule_and_first_transaction_without_asking(ui) -> None:
-    at = fill(ui.open("recurring"))  # today is 2026-05-15
+def test_start_today_creates_rule_and_first_transaction_without_asking(ui_harness) -> None:
+    at = fill(ui_harness.open("recurring"))  # today is 2026-05-15
     assert not at.warning
     assert at.success[0].value == "Created: Rent, monthly on day 15. Added 1 transaction."
-    assert dates(ui) == [D(2026, 5, 15)]
+    assert dates(ui_harness) == [D(2026, 5, 15)]
     row = table(at, *RULE_COLUMNS).to_dict("records")[0]
     assert row == {"Description": "Rent", "Amount": "-$1,200.00", "Category": "housing",
                    "Schedule": "Monthly on day 15", "Starts": "2026-05-15", "Ends": "—",
                    "Next": "2026-06-15", "Status": "Active"}
 
 
-def test_future_start_adds_nothing_yet(ui) -> None:
-    at = fill(ui.open("recurring"), start=D(2026, 6, 1), frequency="weekly")
+def test_future_start_adds_nothing_yet(ui_harness) -> None:
+    at = fill(ui_harness.open("recurring"), start=D(2026, 6, 1), frequency="weekly")
     assert at.success[0].value == "Created: Rent, weekly on monday. Added 0 transactions."
-    assert dates(ui) == []
+    assert dates(ui_harness) == []
     assert table(at, *RULE_COLUMNS)["Next"][0] == "2026-06-01"
 
 
-def test_past_start_asks_first_then_creates_the_shown_count(ui) -> None:
+def test_past_start_asks_first_then_creates_the_shown_count(ui_harness) -> None:
     """The user sees how many past transactions will be added and confirms."""
-    at = fill(ui.open("recurring"), start=D(2026, 1, 31))
+    at = fill(ui_harness.open("recurring"), start=D(2026, 1, 31))
     assert at.warning[0].value == (
         "The start date is in the past. Creating this will add 4 transactions now, "
         "dated 2026-01-31 to 2026-04-30."
     )
-    assert rules(ui) == [] and not ui.transactions_file.exists()
+    assert rules(ui_harness) == [] and not ui_harness.transactions_file.exists()
     at.button(key="confirm_rule").click().run()
     assert at.success[0].value == "Created: Rent, monthly on day 31. Added 4 transactions."
-    assert dates(ui) == [D(2026, 1, 31), D(2026, 2, 28), D(2026, 3, 31), D(2026, 4, 30)]
+    assert dates(ui_harness) == [D(2026, 1, 31), D(2026, 2, 28), D(2026, 3, 31), D(2026, 4, 30)]
 
 
-def test_past_start_can_be_discarded(ui) -> None:
-    at = fill(ui.open("recurring"), start=D(2026, 1, 1))
+def test_past_start_can_be_discarded(ui_harness) -> None:
+    at = fill(ui_harness.open("recurring"), start=D(2026, 1, 1))
     at.button(key="discard_rule").click().run()
     assert not at.warning
-    assert rules(ui) == [] and dates(ui) == []
+    assert rules(ui_harness) == [] and dates(ui_harness) == []
 
 
-def test_invalid_input_shows_error_and_saves_nothing(ui) -> None:
-    at = fill(ui.open("recurring"), amount="0")
+def test_invalid_input_shows_error_and_saves_nothing(ui_harness) -> None:
+    at = fill(ui_harness.open("recurring"), amount="0")
     assert at.error[0].value.startswith("Amount: must be greater than zero")
-    at = fill(ui.open("recurring"), start=D(2026, 6, 1), end=D(2026, 5, 31))
+    at = fill(ui_harness.open("recurring"), start=D(2026, 6, 1), end=D(2026, 5, 31))
     assert at.error[0].value == "End date: must not be before the start date"
-    assert rules(ui) == [] and not ui.transactions_file.exists()
+    assert rules(ui_harness) == [] and not ui_harness.transactions_file.exists()
 
 
-def test_leap_february_from_jan_31(ui) -> None:
+def test_leap_february_from_jan_31(ui_harness) -> None:
     """ST-10: Jan 31, 2028 gives Feb 29, then Mar 31, then Apr 30."""
-    ui.clock.set_today(D(2028, 1, 31))
-    fill(ui.open("recurring"))
+    ui_harness.clock.set_today(D(2028, 1, 31))
+    fill(ui_harness.open("recurring"))
     for day in (D(2028, 2, 29), D(2028, 3, 31), D(2028, 4, 30)):
-        ui.clock.set_today(day)
-        ui.open()
-    assert dates(ui) == [D(2028, 1, 31), D(2028, 2, 29), D(2028, 3, 31), D(2028, 4, 30)]
+        ui_harness.clock.set_today(day)
+        ui_harness.open()
+    assert dates(ui_harness) == [D(2028, 1, 31), D(2028, 2, 29), D(2028, 3, 31), D(2028, 4, 30)]
 
 
-def test_weekly_catches_up_after_a_long_gap(ui) -> None:
+def test_weekly_catches_up_after_a_long_gap(ui_harness) -> None:
     """ST-11: the app is not opened for 10 weeks."""
-    fill(ui.open("recurring"), frequency="weekly", amount="15.00", category="food", description="Lunch")
-    ui.clock.set_today(D(2026, 7, 24))
-    at = ui.open()
+    fill(ui_harness.open("recurring"), frequency="weekly", amount="15.00", category="food", description="Lunch")
+    ui_harness.clock.set_today(D(2026, 7, 24))
+    at = ui_harness.open()
     assert at.toast[0].value == "Added 10 recurring transactions due by today."
-    assert len(dates(ui)) == 11 and len(set(dates(ui))) == 11
+    assert len(dates(ui_harness)) == 11 and len(set(dates(ui_harness))) == 11
 
 
-def test_restarting_repeatedly_creates_no_duplicates(ui) -> None:
+def test_restarting_repeatedly_creates_no_duplicates(ui_harness) -> None:
     """ST-12."""
-    fill(ui.open("recurring"), start=D(2026, 3, 1))
-    fresh = ui.open("recurring")  # an unconfirmed rule is not saved and not pending in a new session
-    assert rules(ui) == [] and not [b for b in fresh.button if b.key == "confirm_rule"]
-    at = fill(ui.open("recurring"), start=D(2026, 3, 1))
+    fill(ui_harness.open("recurring"), start=D(2026, 3, 1))
+    fresh = ui_harness.open("recurring")  # an unconfirmed rule is not saved and not pending in a new session
+    assert rules(ui_harness) == [] and not [b for b in fresh.button if b.key == "confirm_rule"]
+    at = fill(ui_harness.open("recurring"), start=D(2026, 3, 1))
     at.button(key="confirm_rule").click().run()
     for page in ("dashboard", "transactions", "budgets", "recurring", "dashboard"):
-        at = ui.open(page)
+        at = ui_harness.open(page)
         assert not at.toast
-    assert dates(ui) == [D(2026, 3, 1), D(2026, 4, 1), D(2026, 5, 1)]
+    assert dates(ui_harness) == [D(2026, 3, 1), D(2026, 4, 1), D(2026, 5, 1)]
 
 
-def test_deleted_generated_transaction_does_not_return(ui) -> None:
+def test_deleted_generated_transaction_does_not_return(ui_harness) -> None:
     """ST-13."""
-    at = fill(ui.open("recurring"), start=D(2026, 3, 1))
+    at = fill(ui_harness.open("recurring"), start=D(2026, 3, 1))
     at.button(key="confirm_rule").click().run()
-    april = next(t for t in ui.stored().list_all() if t.date == D(2026, 4, 1))
-    at = ui.open("transactions")
+    april = next(t for t in ui_harness.stored().list_all() if t.date == D(2026, 4, 1))
+    at = ui_harness.open("transactions")
     at.selectbox(key="manage_choice").set_value(str(april.id)).run()
     at.checkbox(key="delete_confirm").check()
     at.button(key="delete_button").click().run()
     for _ in range(3):
-        ui.open()
-    assert dates(ui) == [D(2026, 3, 1), D(2026, 5, 1)]
-    ui.clock.set_today(D(2026, 6, 1))
-    ui.open()
-    assert dates(ui) == [D(2026, 3, 1), D(2026, 5, 1), D(2026, 6, 1)]
+        ui_harness.open()
+    assert dates(ui_harness) == [D(2026, 3, 1), D(2026, 5, 1)]
+    ui_harness.clock.set_today(D(2026, 6, 1))
+    ui_harness.open()
+    assert dates(ui_harness) == [D(2026, 3, 1), D(2026, 5, 1), D(2026, 6, 1)]
 
 
-def test_cancel_keeps_history_and_stops_new_transactions(ui) -> None:
+def test_cancel_keeps_history_and_stops_new_transactions(ui_harness) -> None:
     """ST-14."""
-    at = fill(ui.open("recurring"), start=D(2026, 4, 1))
+    at = fill(ui_harness.open("recurring"), start=D(2026, 4, 1))
     at.button(key="confirm_rule").click().run()
     at.button(key="cancel_button").click().run()
     assert at.warning[0].value == "Tick the confirmation box to cancel."
@@ -154,53 +154,53 @@ def test_cancel_keeps_history_and_stops_new_transactions(ui) -> None:
     row = table(at, *RULE_COLUMNS).to_dict("records")[0]
     assert (row["Status"], row["Next"]) == ("Cancelled 2026-05-15", "—")
     assert not [s for s in at.subheader if s.value == "Cancel a recurring transaction"]
-    ui.clock.set_today(D(2026, 9, 1))
-    ui.open()
-    assert dates(ui) == [D(2026, 4, 1), D(2026, 5, 1)]
+    ui_harness.clock.set_today(D(2026, 9, 1))
+    ui_harness.open()
+    assert dates(ui_harness) == [D(2026, 4, 1), D(2026, 5, 1)]
 
 
-def test_ended_rule_is_shown_as_ended(ui) -> None:
-    at = fill(ui.open("recurring"), start=D(2026, 3, 10), end=D(2026, 4, 10))
+def test_ended_rule_is_shown_as_ended(ui_harness) -> None:
+    at = fill(ui_harness.open("recurring"), start=D(2026, 3, 10), end=D(2026, 4, 10))
     at.button(key="confirm_rule").click().run()
     row = table(at, *RULE_COLUMNS).to_dict("records")[0]
     assert (row["Ends"], row["Next"], row["Status"]) == ("2026-04-10", "—", "Ended")
 
 
-def test_recurring_expense_pushes_budget_to_over(ui) -> None:
+def test_recurring_expense_pushes_budget_to_over(ui_harness) -> None:
     """ST-15: a $100 food budget; a weekly $30 expense crosses 80% and then 100%."""
-    repo = JsonBudgetRepository(ui.budgets_file)
+    repo = JsonBudgetRepository(ui_harness.budgets_file)
     repo.set(Budget("food", Decimal("100")))
     repo.save()
-    ui.clock.set_today(D(2026, 5, 1))
-    fill(ui.open("recurring"), frequency="weekly", amount="30.00", category="food", description="Meal kit")
+    ui_harness.clock.set_today(D(2026, 5, 1))
+    fill(ui_harness.open("recurring"), frequency="weekly", amount="30.00", category="food", description="Meal kit")
     expected = {D(2026, 5, 8): "On Track", D(2026, 5, 15): "Warning", D(2026, 5, 22): "Over"}
     for day, status in expected.items():
-        ui.clock.set_today(day)
-        (row,) = table(ui.open(), *BUDGET_COLUMNS).to_dict("records")
+        ui_harness.clock.set_today(day)
+        (row,) = table(ui_harness.open(), *BUDGET_COLUMNS).to_dict("records")
         assert row["Status"] == status, day
 
 
-def test_unreadable_rules_file_stops_the_app_and_is_left_unchanged(ui) -> None:
+def test_unreadable_rules_file_stops_the_app_and_is_left_unchanged(ui_harness) -> None:
     """ST-16 for the new file."""
-    ui.rules_file.write_text('{"schema_version": 1, "recurring_rules": [{"id": "broken"}]}')
-    at = ui.open("recurring")
+    ui_harness.rules_file.write_text('{"schema_version": 1, "recurring_rules": [{"id": "broken"}]}')
+    at = ui_harness.open("recurring")
     assert at.error[0].value.startswith("Your data could not be loaded")
-    assert ui.rules_file.read_text() == '{"schema_version": 1, "recurring_rules": [{"id": "broken"}]}'
+    assert ui_harness.rules_file.read_text() == '{"schema_version": 1, "recurring_rules": [{"id": "broken"}]}'
 
 
-def test_failed_generation_shows_error_without_losing_data(ui, monkeypatch) -> None:
-    fill(ui.open("recurring"))
-    before = ui.transactions_file.read_bytes()
-    ui.clock.set_today(D(2026, 6, 15))
+def test_failed_generation_shows_error_without_losing_data(ui_harness, monkeypatch) -> None:
+    fill(ui_harness.open("recurring"))
+    before = ui_harness.transactions_file.read_bytes()
+    ui_harness.clock.set_today(D(2026, 6, 15))
 
     def fail(self):
         raise PersistenceError("disk full")
 
-    # A nested context, so leaving it does not undo the ui fixture's patches.
+    # A nested context, so leaving it does not undo the ui_harness fixture's patches.
     with monkeypatch.context() as patch:
         patch.setattr(JsonTransactionRepository, "save", fail)
-        at = ui.open()
+        at = ui_harness.open()
         assert at.error[0].value.startswith("Recurring transactions could not be saved. Nothing was lost")
-        assert ui.transactions_file.read_bytes() == before
-    ui.open()
-    assert dates(ui) == [D(2026, 5, 15), D(2026, 6, 15)]
+        assert ui_harness.transactions_file.read_bytes() == before
+    ui_harness.open()
+    assert dates(ui_harness) == [D(2026, 5, 15), D(2026, 6, 15)]
