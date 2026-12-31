@@ -8,19 +8,26 @@ headings, metrics and tables.
 from __future__ import annotations
 
 import datetime
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
+from uuid import UUID
 
-from tests.conftest import PAGES, UiHarness, metric, table
+from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import Button
 
-TRANSACTION_COLUMNS = ("Date", "Type", "Category", "Description", "Amount")
-RULE_COLUMNS = ("Description", "Amount", "Category", "Schedule", "Starts", "Ends", "Next", "Status")
-BUDGET_LIST_COLUMNS = ("Category", "Monthly limit")
+from tests.ui_harness import PAGES, UiHarness, metric, table
+
+TRANSACTION_COLUMNS: Tuple[str, ...] = ("Date", "Type", "Category", "Description", "Amount")
+RULE_COLUMNS: Tuple[str, ...] = ("Description", "Amount", "Category", "Schedule", "Starts", "Ends", "Next", "Status")
+BUDGET_LIST_COLUMNS: Tuple[str, ...] = ("Category", "Monthly limit")
 
 
 class App:
+    """One user's session with the app. Call ``open()`` before anything else."""
+
+    at: AppTest
+
     def __init__(self, ui: UiHarness) -> None:
-        self.ui = ui
-        self.at = None
+        self.ui: UiHarness = ui
 
     # --- Sessions and pages ---------------------------------------------------
 
@@ -61,7 +68,7 @@ class App:
         return metric(self.at, label).value
 
     def rows(self, *columns: str) -> List[Dict[str, str]]:
-        return table(self.at, *columns).to_dict("records")
+        return [{str(k): str(v) for k, v in row.items()} for row in table(self.at, *columns).to_dict("records")]
 
     def column(self, name: str, *columns: str) -> List[str]:
         return [row[name] for row in self.rows(*columns)]
@@ -79,12 +86,12 @@ class App:
         self.at.date_input(key="add_date").set_value(date)
         return self.click("Add transaction")
 
-    def choose(self, txn_id) -> "App":
+    def choose(self, txn_id: UUID) -> "App":
         self.at.selectbox(key="manage_choice").set_value(str(txn_id)).run()
         return self
 
-    def edit_form(self, txn_id) -> Dict[str, object]:
-        k = str(txn_id)
+    def edit_form(self, txn_id: UUID) -> Dict[str, object]:
+        k: str = str(txn_id)
         return {
             "type": self.at.selectbox(key=f"edit_type_{k}").value,
             "amount": self.at.text_input(key=f"edit_amount_{k}").value,
@@ -93,9 +100,9 @@ class App:
             "date": self.at.date_input(key=f"edit_date_{k}").value,
         }
 
-    def edit(self, txn_id, **changes) -> "App":
-        k = str(txn_id)
-        widgets = {
+    def edit(self, txn_id: UUID, **changes: object) -> "App":
+        k: str = str(txn_id)
+        widgets: Dict[str, Callable[..., object]] = {
             "type": self.at.selectbox(key=f"edit_type_{k}").set_value,
             "amount": self.at.text_input(key=f"edit_amount_{k}").input,
             "category": self.at.selectbox(key=f"edit_category_{k}").set_value,
@@ -122,8 +129,11 @@ class App:
         self.at.checkbox(key="filter_on").uncheck().run()
         return self
 
-    def filter_dates(self):
-        return self.at.date_input(key="filter_start").value, self.at.date_input(key="filter_end").value
+    def filter_dates(self) -> Tuple[datetime.date, datetime.date]:
+        start: object = self.at.date_input(key="filter_start").value
+        end: object = self.at.date_input(key="filter_end").value
+        assert isinstance(start, datetime.date) and isinstance(end, datetime.date), (start, end)
+        return start, end
 
     def set_range(self, start: datetime.date, end: datetime.date) -> "App":
         self.at.date_input(key="filter_start").set_value(start)
@@ -179,6 +189,6 @@ class App:
     # --- Shared -------------------------------------------------------------------
 
     def click(self, label: str) -> "App":
-        button = next(b for b in self.at.button if b.label == label)
+        button: Button = next(b for b in self.at.button if b.label == label)
         button.click().run()
         return self

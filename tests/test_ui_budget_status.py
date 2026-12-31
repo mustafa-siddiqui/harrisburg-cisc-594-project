@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from src.domain.budget import Budget
 from src.repository.json_budget_repository import JsonBudgetRepository
-from tests.conftest import BUDGET_COLUMNS, BUDGET_RANGE_COLUMNS, table, txn
+from tests.ui_harness import BUDGET_COLUMNS, BUDGET_RANGE_COLUMNS, table, txn
 
 D = datetime.date
 

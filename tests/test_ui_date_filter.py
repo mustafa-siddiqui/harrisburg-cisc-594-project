@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 
-from tests.conftest import SPENDING_COLUMNS, TRENDS_COLUMNS, metric, table, txn
+from tests.ui_harness import SPENDING_COLUMNS, TRENDS_COLUMNS, metric, table, txn
 
 D = datetime.date
 

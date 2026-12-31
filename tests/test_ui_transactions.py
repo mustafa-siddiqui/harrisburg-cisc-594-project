@@ -1,7 +1,7 @@
 """System tests for the Transactions page (F1, F2, F4, F5, F6, F14).
 
 Each test drives the real Streamlit app through AppTest, against a
-temporary data folder and a fixed date (see conftest.UiHarness).
+temporary data folder and a fixed date (see tests.ui_harness.UiHarness).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from src.domain.transaction import TransactionType
-from tests.conftest import metric, txn
+from tests.ui_harness import metric, txn
 
 
 def fill_add_form(at, *, type="expense", amount="42.50", category="food", description="Groceries", date=None):

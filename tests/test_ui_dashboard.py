@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.conftest import SPENDING_COLUMNS, TRENDS_COLUMNS, metric, table, txn
+from tests.ui_harness import SPENDING_COLUMNS, TRENDS_COLUMNS, metric, table, txn
 
 
 def test_empty_store_shows_empty_state(ui) -> None:

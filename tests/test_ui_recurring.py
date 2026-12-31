@@ -10,7 +10,7 @@ from src.domain.exceptions import PersistenceError
 from src.repository.json_budget_repository import JsonBudgetRepository
 from src.repository.json_recurring_rule_repository import JsonRecurringRuleRepository
 from src.repository.json_transaction_repository import JsonTransactionRepository
-from tests.conftest import BUDGET_COLUMNS, table
+from tests.ui_harness import BUDGET_COLUMNS, table
 
 D = datetime.date
 RULE_COLUMNS = ("Description", "Amount", "Category", "Schedule", "Starts", "Ends", "Next", "Status")
