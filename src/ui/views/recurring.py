@@ -40,7 +40,8 @@ def create_rule(rule: RecurringRule) -> None:
         st.error(error_message(exc))
         return
     st.session_state.pop(PENDING_KEY, None)
-    flash(f"Created: {rule.description}, {describe_schedule(rule).lower()}. Added {plural(len(created))}.")
+    schedule = describe_schedule(rule)  # "Weekly on Friday" -> "weekly on Friday" mid-sentence
+    flash(f"Created: {rule.description}, {schedule[0].lower()}{schedule[1:]}. Added {plural(len(created))}.")
     st.rerun()
 
 

@@ -60,7 +60,7 @@ def test_start_today_creates_rule_and_first_transaction_without_asking(ui_harnes
 
 def test_future_start_adds_nothing_yet(ui_harness) -> None:
     at = fill(ui_harness.open("recurring"), start=D(2026, 6, 1), frequency="weekly")
-    assert at.success[0].value == "Created: Rent, weekly on monday. Added 0 transactions."
+    assert at.success[0].value == "Created: Rent, weekly on Monday. Added 0 transactions."  # DEF-1
     assert dates(ui_harness) == []
     assert table(at, *RULE_COLUMNS)["Next"][0] == "2026-06-01"
 
