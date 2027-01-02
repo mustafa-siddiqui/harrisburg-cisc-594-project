@@ -6,7 +6,7 @@ import streamlit as st
 
 from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.exceptions import FinanceTrackerError
-from src.ui.common import flash, load_services, show_flash
+from src.ui.common import flash, load_services, reset_form, show_flash
 from src.ui.filters import EARLIEST_DATE, LATEST_DATE, current_period, period_label
 from src.ui.formatting import error_message, transaction_label, transaction_rows
 
@@ -17,7 +17,8 @@ show_flash()
 
 # --- Add -------------------------------------------------------------------
 st.subheader("Add a transaction")
-with st.form("add_transaction", clear_on_submit=True):
+ADD_KEYS = ("add_type", "add_amount", "add_category", "add_description", "add_date")
+with st.form("add_transaction"):
     col_type, col_amount, col_category = st.columns(3)
     txn_type = col_type.selectbox("Type", ["expense", "income"], format_func=str.capitalize, key="add_type")
     amount = col_amount.text_input("Amount ($)", placeholder="42.50", key="add_amount")
@@ -46,6 +47,7 @@ if submitted:
         st.error(error_message(exc))
     else:
         flash(f"Added: {transaction_label(txn)}")
+        reset_form(*ADD_KEYS)
         st.rerun()
 
 # --- List ------------------------------------------------------------------

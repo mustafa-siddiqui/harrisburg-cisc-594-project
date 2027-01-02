@@ -12,11 +12,12 @@ import streamlit as st
 from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.exceptions import FinanceTrackerError
 from src.domain.recurring_rule import RecurringRule, describe_schedule, next_occurrence
-from src.ui.common import flash, load_services, show_flash
+from src.ui.common import flash, load_services, reset_form, show_flash
 from src.ui.filters import EARLIEST_DATE, LATEST_DATE
 from src.ui.formatting import error_message, money, signed_amount
 
 PENDING_KEY = "_pending_rule"
+RULE_KEYS = ("rule_type", "rule_amount", "rule_category", "rule_description", "rule_frequency", "rule_start", "rule_end")
 
 svc = load_services()
 today = svc.clock.today()
@@ -42,6 +43,7 @@ def create_rule(rule: RecurringRule) -> None:
     st.session_state.pop(PENDING_KEY, None)
     schedule = describe_schedule(rule)  # "Weekly on Friday" -> "weekly on Friday" mid-sentence
     flash(f"Created: {rule.description}, {schedule[0].lower()}{schedule[1:]}. Added {plural(len(created))}.")
+    reset_form(*RULE_KEYS)
     st.rerun()
 
 
