@@ -1,4 +1,4 @@
-"""UI tests for the Dashboard page (F2, F3, F8, F14)."""
+"""UI tests for the Dashboard page (F2, F3, F8, F14, F15)."""
 
 from __future__ import annotations
 
@@ -78,3 +78,51 @@ def test_navigation_reaches_transactions_page(ui_harness) -> None:
     at = ui_harness.open("transactions")
     assert not at.exception
     assert at.title[0].value == "Transactions"
+
+
+# --- Month-end forecast (F15); today is 2026-05-15 ---
+
+FORECAST_COLUMNS = ("Category", "Spent so far", "Forecast", "Limit")
+
+
+def test_forecast_needs_two_earlier_months(ui_harness) -> None:
+    """Data from April covers one earlier month, so there is no forecast yet."""
+    seed_two_months(ui_harness)
+    at = ui_harness.open()
+    assert not at.exception
+    assert ("Not enough data for a forecast yet: it needs 2 complete earlier months of transactions."
+            in [c.value for c in at.caption])
+
+
+def test_forecast_table_and_warning(ui_harness) -> None:
+    """Food: 300 spent + the usual 200 after the 15th = 500, over a 450 budget; rent is not projected twice."""
+    rows = []
+    for month in ("02", "03", "04"):
+        rows += [txn("expense", "1200", "housing", "Rent", f"2026-{month}-01"),
+                 txn("expense", "200", "food", "Groceries", f"2026-{month}-20")]
+    rows += [txn("expense", "1200", "housing", "Rent", "2026-05-01"),
+             txn("expense", "300", "food", "Groceries", "2026-05-05")]
+    ui_harness.seed(*rows)
+    ui_harness.budgets_file.write_text('{"schema_version": 1, "budgets": ['
+                                       '{"category": "food", "monthly_limit": "450.00"},'
+                                       '{"category": "housing", "monthly_limit": "1200.00"}]}')
+    at = ui_harness.open()
+    assert not at.exception
+    assert "Month-end forecast (May 2026)" in [s.value for s in at.subheader]
+    assert table(at, *FORECAST_COLUMNS).to_dict("records") == [
+        {"Category": "food", "Spent so far": "$300.00", "Forecast": "$500.00", "Limit": "$450.00"},
+        {"Category": "housing", "Spent so far": "$1,200.00", "Forecast": "$1,200.00", "Limit": "$1,200.00"},
+    ]
+    assert [w.value for w in at.warning] == [
+        "food is on course to go over its budget: $500.00 forecast against a $450.00 limit."]
+    assert ("Spending so far this month, plus what you usually spent in the rest of the month in "
+            "Feb 2026, Mar 2026, Apr 2026." in [c.value for c in at.caption])
+
+
+def test_forecast_ignores_the_date_filter(ui_harness) -> None:
+    """The forecast stays on the current month when a date range is selected."""
+    seed_two_months(ui_harness)
+    at = ui_harness.open()
+    at = at.checkbox(key="filter_on").check().run()
+    assert any(s.value.startswith("Selected period") for s in at.subheader)
+    assert "Month-end forecast (May 2026)" in [s.value for s in at.subheader]

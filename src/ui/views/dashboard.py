@@ -1,14 +1,18 @@
-"""Dashboard page: balance, this month, budget status, spending by category, trends.
+"""Dashboard page: balance, this month, budget status, month-end forecast, spending by category, trends.
 
 The sidebar date filter (F13) applies to everything except the all-time
-balance and the "This month" figures.
+balance, the "This month" figures and the forecast (F15), which is always
+for the current month.
 """
 
 from __future__ import annotations
 
+import calendar
+
 import streamlit as st
 
 from src.application.balance_calculator import BalanceCalculator
+from src.application.forecast_service import MIN_HISTORY_MONTHS
 from src.domain.transaction import TransactionType
 from src.ui.common import load_services
 from src.ui.filters import current_period, period_label
@@ -71,6 +75,28 @@ if reports:
     st.dataframe(rows, hide_index=True)
 else:
     st.caption("No budgets set and no spending to show. Add a budget on the Budgets page.")
+
+# --- Month-end forecast (F15) -----------------------------------------------
+st.subheader(f"Month-end forecast ({today:%B %Y})")
+forecast = svc.forecast.forecast(today)
+if not forecast.enough_data:
+    st.caption(f"Not enough data for a forecast yet: it needs {MIN_HISTORY_MONTHS} complete earlier months "
+               "of transactions.")
+elif not forecast.items:
+    st.caption("No spending or budgets to forecast.")
+else:
+    for f in forecast.items:
+        if f.projected_over and f.projected is not None and f.limit is not None:
+            st.warning(f"{f.category} is on course to go over its budget: "
+                       f"{money(f.projected)} forecast against a {money(f.limit)} limit.")
+    basis = ", ".join(f"{calendar.month_abbr[m]} {y}" for y, m in forecast.history_months)
+    st.caption(f"Spending so far this month, plus what you usually spent in the rest of the month in {basis}.")
+    st.dataframe(
+        [{"Category": f.category, "Spent so far": money(f.spent), "Forecast": "—" if f.projected is None else money(f.projected),
+          "Limit": "—" if f.limit is None else money(f.limit)}
+         for f in forecast.items],
+        hide_index=True,
+    )
 
 st.subheader(f"Spending by category ({label})")
 totals = svc.analyzer.category_totals(TransactionType.EXPENSE, period)
