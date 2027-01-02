@@ -158,7 +158,7 @@ def test_st03_invalid_input_shows_error_and_saves_nothing(ui_harness: UiHarness,
     for step, (amount, description, error) in enumerate(cases, start=1):
         app.add("expense", amount, "food", description, D(2026, 5, 15))
         with subtests.test(f"step {step}"):
-            assert (app.error() or "").startswith(error), app.error()
+            assert app.error() == error
             assert app.success() is None
             assert not ui_harness.transactions_file.exists()
 
@@ -167,13 +167,13 @@ def test_st03_invalid_input_shows_error_and_saves_nothing(ui_harness: UiHarness,
     before: Optional[bytes] = file_bytes(ui_harness.transactions_file)
     app.open("transactions").choose(dinner.id).edit(dinner.id, amount="3.141")
     with subtests.test("step 8"):
-        assert (app.error() or "").startswith("Amount: must have at most 2 decimal places"), app.error()
+        assert app.error() == "Amount: must have at most 2 decimal places"
         assert ui_harness.stored().get(dinner.id).amount == Decimal("50.00")
         assert file_bytes(ui_harness.transactions_file) == before
 
     app.go("budgets").set_budget("food", "0")
     with subtests.test("step 9"):
-        assert (app.error() or "").startswith("Monthly limit: must be greater than zero"), app.error()
+        assert app.error() == "Monthly limit: must be greater than zero"
         assert not ui_harness.budgets_file.exists()
 
     app.go("recurring").create_rule("expense", "10.00", "food", "Lunch", "monthly", D(2026, 6, 1), D(2026, 5, 31))
