@@ -4,6 +4,26 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-01
+
+Fixes the defects found in the v1 system test run on `v1.0.0`.
+
+### Added
+- v1 system tests in `tests/system/`: one test per system test case (ST-01 to ST-16), each plan step a pytest subtest, run by `make check`.
+- A test that fails if any form uses `clear_on_submit`, which Streamlit's `AppTest` cannot detect.
+
+### Changed
+- The shared UI test helpers moved from `tests/conftest.py` to `tests/ui_harness.py`; the fixture is now `ui_harness`.
+- Validation errors are checked by their full text in the UI and system tests, not by how they start.
+- Defects found in testing get a GitHub issue, and the fix PR references it (README, development workflow).
+- Code comments and docstrings no longer cite plan sections, risk IDs or test case numbers.
+
+### Fixed
+- The weekly rule confirmation showed the weekday in lowercase ("weekly on friday") (#21).
+- The Add transaction and Set budget forms cleared everything after a validation error; they now keep the entered values and clear only after a successful save (#22).
+- The error for an amount that isn't a number showed Python's internal exception text; the date-format error did the same (#23).
+- The New recurring transaction form kept its values after a rule was created, so pressing Create again made a duplicate rule; it now clears like the other forms (#24).
+
 ## [1.0.0] - 2026-12-27
 
 ### Added
