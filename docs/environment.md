@@ -1,6 +1,6 @@
 # Development & Test Environment
 
-This document lists the software, with versions, used to develop and test the Personal Finance Tracker. It also gives the steps to set up the application and the test environment on a new machine. The versions are those used for release `v1.0.0`.
+This document lists the software, with versions, used to develop and test the Personal Finance Tracker. It also gives the steps to set up the application and the test environment on a new machine. The versions are those used for releases `v1.0.0` and `v1.0.1`.
 
 ## Software used to develop the application
 
@@ -44,7 +44,7 @@ Exact package versions are pinned in `requirements.txt` (runtime) and `requireme
 
 | Version | Operating system | Notes |
 |---|---|---|
-| v1 | macOS 27.3.1 | Development and all testing for `v1.0.0` |
+| v1 | macOS 27.3.1 | Development and all testing for `v1.0.0` and `v1.0.1` |
 | v0 | macOS 26.5 (Tahoe), and Ubuntu 20.04 on WSL2 | Where the v0 baseline was developed (CISC 593) |
 
 The application has **no dependency on a particular operating system or macOS version**. It needs only Python 3.13 and the pinned packages, and runs in a browser. v0, built from the same code base, ran on macOS 26 and Linux. macOS 27.3.1 is listed only because it is where v1 was tested, not because it is required. Other systems with Python 3.13 are expected to work but were not tested for v1.
@@ -60,7 +60,7 @@ The application has **no dependency on a particular operating system or macOS ve
 ```bash
 git clone https://github.com/mustafa-siddiqui/harrisburg-cisc-594-project.git
 cd harrisburg-cisc-594-project
-git checkout v1.0.0                   # optional: the exact release
+git checkout v1.0.1                   # optional: the exact release
 
 python3 -m venv .venv
 source .venv/bin/activate             # Windows: .venv\Scripts\activate

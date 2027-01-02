@@ -4,7 +4,7 @@ v1 and v2 implementations of a finance tracker application for CISC 594: Softwar
 
 A standalone Python application for recording income and expenses, categorizing spending, and calculating account balances. The architecture prioritizes testability.
 
-> **Current release: v1.0.0.** v0 (tag `v0.0.0`) is the baseline imported from a CISC 593 team project; see [Acknowledgements](#acknowledgements). v1 and v2 are developed in this repository.
+> **Current release: v1.0.1.** v0 (tag `v0.0.0`) is the baseline imported from a CISC 593 team project; see [Acknowledgements](#acknowledgements). v1 and v2 are developed in this repository.
 
 ## Documentation
 
