@@ -91,7 +91,7 @@ class TestAdd:
         assert list(table["Description"]) == ["newer", "older"]
 
     def test_form_keeps_values_after_an_error(self, ui_harness) -> None:
-        """DEF-2: a failed add leaves what the user typed, so only the bad field needs fixing."""
+        """A failed add leaves what the user typed, so only the bad field needs fixing."""
         at = fill_add_form(ui_harness.open("transactions"), type="income", amount="abc", category="salary",
                            description="Paycheck", date=datetime.date(2026, 4, 30))
         assert at.error[0].value == "Amount: not a valid decimal"

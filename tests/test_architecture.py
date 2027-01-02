@@ -25,7 +25,7 @@ def test_only_system_clock_reads_the_system_date() -> None:
 
 
 def test_no_form_clears_on_submit() -> None:
-    """DEF-2: ``clear_on_submit`` also clears a form after a validation error.
+    """``clear_on_submit`` also clears a form after a validation error.
 
     Forms reset explicitly after a successful save instead (``reset_form``).
     Streamlit's AppTest does not simulate ``clear_on_submit``, so the UI tests

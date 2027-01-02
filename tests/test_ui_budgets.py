@@ -37,7 +37,7 @@ def test_create_budget(ui_harness) -> None:
 
 
 def test_form_keeps_values_after_an_error(ui_harness) -> None:
-    """DEF-2: a failed save leaves the chosen category and the typed limit."""
+    """A failed save leaves the chosen category and the typed limit."""
     at = set_budget(ui_harness.open("budgets"), "food", "0")
     assert at.error[0].value == "Monthly limit: must be greater than zero"
     assert (at.selectbox(key="budget_category").value, at.text_input(key="budget_limit").value) == ("food", "0")

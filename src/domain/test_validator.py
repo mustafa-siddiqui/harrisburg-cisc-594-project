@@ -67,7 +67,7 @@ class TestValidateAmount:
 
     @pytest.mark.parametrize("raw", ["abc", "12,50", "$5"])
     def test_non_numeric_message_has_no_python_internals(self, validator: Validator, raw: str) -> None:
-        """DEF-3: the message is plain text, without the underlying exception."""
+        """The message is plain text, without the underlying exception."""
         with pytest.raises(ValidationError) as exc:
             validator.validate_amount(raw)
         assert exc.value.message == "not a valid decimal"
@@ -129,7 +129,7 @@ class TestValidateDate:
 
     @pytest.mark.parametrize("raw", ["2027-02-29", "04/15/2026", "today"])
     def test_invalid_date_message_has_no_python_internals(self, validator: Validator, raw: str) -> None:
-        """DEF-3: the message is plain text, without the underlying exception."""
+        """The message is plain text, without the underlying exception."""
         with pytest.raises(ValidationError) as exc:
             validator.validate_date(raw)
         assert exc.value.message == "must be in YYYY-MM-DD format"

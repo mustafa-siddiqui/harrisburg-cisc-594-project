@@ -67,14 +67,14 @@ def rule_form(at) -> tuple:
 
 
 def test_form_is_cleared_after_a_rule_is_created(ui_harness) -> None:
-    """DEF-4: like the other forms, the form is empty again after a successful create."""
+    """Like the other forms, the form is empty again after a successful create."""
     at = fill(ui_harness.open("recurring"), frequency="weekly", type="income", category="salary")
     assert len(at.success) == 1 and len(rules(ui_harness)) == 1
     assert rule_form(at) == ("expense", "", "salary", "", "monthly", D(2026, 5, 15), None)
 
 
 def test_form_is_cleared_after_a_confirmed_past_start(ui_harness) -> None:
-    """DEF-4: confirming a past start date also clears the form."""
+    """Confirming a past start date also clears the form."""
     at = fill(ui_harness.open("recurring"), start=D(2026, 3, 1))
     next(b for b in at.button if b.key == "confirm_rule").click()
     at.run()
@@ -83,7 +83,7 @@ def test_form_is_cleared_after_a_confirmed_past_start(ui_harness) -> None:
 
 
 def test_form_keeps_values_after_an_error(ui_harness) -> None:
-    """DEF-2: a failed create leaves everything the user entered."""
+    """A failed create leaves everything the user entered."""
     at = fill(ui_harness.open("recurring"), amount="abc", start=D(2026, 6, 1), end=D(2026, 12, 31))
     assert at.error[0].value == "Amount: not a valid decimal"
     assert rule_form(at) == ("expense", "abc", "housing", "Rent", "monthly", D(2026, 6, 1), D(2026, 12, 31))
@@ -91,7 +91,7 @@ def test_form_keeps_values_after_an_error(ui_harness) -> None:
 
 def test_future_start_adds_nothing_yet(ui_harness) -> None:
     at = fill(ui_harness.open("recurring"), start=D(2026, 6, 1), frequency="weekly")
-    assert at.success[0].value == "Created: Rent, weekly on Monday. Added 0 transactions."  # DEF-1
+    assert at.success[0].value == "Created: Rent, weekly on Monday. Added 0 transactions."
     assert dates(ui_harness) == []
     assert table(at, *RULE_COLUMNS)["Next"][0] == "2026-06-01"
 

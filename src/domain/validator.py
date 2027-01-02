@@ -35,7 +35,6 @@ class Validator:
         try:
             amount = Decimal(value)
         except (InvalidOperation, ValueError) as e:
-            # The exception text is Python's, not the user's (DEF-3); keep it out of the message.
             raise ValidationError(field="amount", message="not a valid decimal") from e
         if not amount.is_finite():
             raise ValidationError(field="amount", message="must be a finite number")

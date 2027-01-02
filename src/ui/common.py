@@ -56,7 +56,7 @@ def reset_form(*keys: str) -> None:
 
     Call after a successful save, before ``st.rerun()``. Forms don't use
     ``clear_on_submit``, because that also clears them after a validation
-    error and the user would have to retype everything (DEF-2).
+    error and the user would have to retype everything.
     """
     for key in keys:
         st.session_state.pop(key, None)

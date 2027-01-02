@@ -43,7 +43,7 @@ def create_rule(rule: RecurringRule) -> None:
     st.session_state.pop(PENDING_KEY, None)
     schedule = describe_schedule(rule)  # "Weekly on Friday" -> "weekly on Friday" mid-sentence
     flash(f"Created: {rule.description}, {schedule[0].lower()}{schedule[1:]}. Added {plural(len(created))}.")
-    reset_form(*RULE_KEYS)  # DEF-4: clear the form like the others, so Create can't be repeated by accident
+    reset_form(*RULE_KEYS)
     st.rerun()
 
 
