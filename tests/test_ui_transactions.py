@@ -78,7 +78,7 @@ class TestAdd:
     def test_invalid_input_shows_error_and_saves_nothing(self, ui_harness, amount, description, expected_error) -> None:
         at = fill_add_form(ui_harness.open("transactions"), amount=amount, description=description)
         assert not at.exception
-        assert at.error[0].value.startswith(expected_error)
+        assert at.error[0].value == expected_error
         assert not at.success
         assert ui_harness.stored().list_all() == []
 
@@ -229,6 +229,6 @@ class TestEdit:
         at = ui_harness.open("transactions")
         at.text_input(key=f"edit_{widget}_{t.id}").input(value)
         button(at, "Save changes").click().run()
-        assert at.error[0].value.startswith(expected)
+        assert at.error[0].value == expected
         assert not at.success
         assert ui_harness.transactions_file.read_bytes() == before

@@ -35,9 +35,8 @@ class Validator:
         try:
             amount = Decimal(value)
         except (InvalidOperation, ValueError) as e:
-            raise ValidationError(
-                field="amount", message=f"not a valid decimal: {e}"
-            ) from e
+            # The exception text is Python's, not the user's (DEF-3); keep it out of the message.
+            raise ValidationError(field="amount", message="not a valid decimal") from e
         if not amount.is_finite():
             raise ValidationError(field="amount", message="must be a finite number")
         if amount <= 0:
@@ -76,9 +75,7 @@ class Validator:
         try:
             return datetime.date.fromisoformat(value)
         except ValueError as e:
-            raise ValidationError(
-                field="date", message=f"must be in YYYY-MM-DD format: {e}"
-            ) from e
+            raise ValidationError(field="date", message="must be in YYYY-MM-DD format") from e
 
     def validate_type(self, value: str) -> TransactionType:
         if not isinstance(value, str):
