@@ -11,7 +11,8 @@ permissions:
 jobs:
   check:
     name: make check
-    runs-on: ubuntu-latest
+    # Pinned: GitHub has no Python 3.13.5 build for newer Ubuntu images.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
