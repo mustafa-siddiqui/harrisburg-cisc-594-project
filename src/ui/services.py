@@ -15,6 +15,7 @@ from pathlib import Path
 
 from src.application.analyzer import Analyzer
 from src.application.budget_service import BudgetService
+from src.application.forecast_service import ForecastService
 from src.application.ledger import Ledger
 from src.application.recurring_service import RecurringService
 from src.domain.clock import Clock, SystemClock
@@ -46,6 +47,7 @@ class Services:
     ledger: Ledger
     analyzer: Analyzer
     budgets: BudgetService
+    forecast: ForecastService
     recurring: RecurringService
 
 
@@ -74,5 +76,6 @@ def build_services() -> Services:
         ledger=Ledger(repo=transactions, validator=validator),
         analyzer=Analyzer(repo=transactions),
         budgets=BudgetService(budgets=budgets, transactions=transactions, validator=validator),
+        forecast=ForecastService(transactions=transactions, budgets=budgets),
         recurring=RecurringService(rules=rules, transactions=transactions, validator=validator, clock=clock),
     )
