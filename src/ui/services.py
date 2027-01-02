@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from src.application.analyzer import Analyzer
+from src.application.budget_recommender import BudgetRecommender
 from src.application.budget_service import BudgetService
 from src.application.ledger import Ledger
 from src.application.recurring_service import RecurringService
@@ -46,6 +47,7 @@ class Services:
     ledger: Ledger
     analyzer: Analyzer
     budgets: BudgetService
+    recommender: BudgetRecommender
     recurring: RecurringService
 
 
@@ -74,5 +76,6 @@ def build_services() -> Services:
         ledger=Ledger(repo=transactions, validator=validator),
         analyzer=Analyzer(repo=transactions),
         budgets=BudgetService(budgets=budgets, transactions=transactions, validator=validator),
+        recommender=BudgetRecommender(transactions=transactions, budgets=budgets),
         recurring=RecurringService(rules=rules, transactions=transactions, validator=validator, clock=clock),
     )
