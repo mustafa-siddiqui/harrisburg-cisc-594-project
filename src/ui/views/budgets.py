@@ -1,8 +1,13 @@
-"""Budgets page: set, replace, and remove monthly category budgets (F9)."""
+"""Budgets page: set, replace, and remove monthly category budgets (F9), with recommendations (F18)."""
 
 from __future__ import annotations
 
+import calendar
+from typing import Dict
+
 import streamlit as st
+
+from src.application.budget_recommender import BudgetRecommendation
 
 from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.exceptions import FinanceTrackerError
@@ -48,21 +53,51 @@ if submitted:
 st.subheader(f"Your budgets ({len(budgets)})")
 if not budgets:
     st.info("No budgets yet.")
-    st.stop()
+else:
+    st.dataframe(
+        [{"Category": b.category, "Monthly limit": money(b.monthly_limit)} for b in budgets],
+        hide_index=True,
+    )
 
-st.dataframe(
-    [{"Category": b.category, "Monthly limit": money(b.monthly_limit)} for b in budgets],
-    hide_index=True,
-)
+    # --- Remove --------------------------------------------------------------
+    st.subheader("Remove a budget")
+    to_remove = st.selectbox("Budget", [b.category for b in budgets], key="remove_choice")
+    if st.button("Remove budget", key="remove_button"):
+        try:
+            svc.budgets.remove_budget(to_remove)
+        except FinanceTrackerError as exc:
+            st.error(error_message(exc))
+        else:
+            flash(f"Removed budget: {to_remove}")
+            st.rerun()
 
-# --- Remove ------------------------------------------------------------------
-st.subheader("Remove a budget")
-to_remove = st.selectbox("Budget", [b.category for b in budgets], key="remove_choice")
-if st.button("Remove budget", key="remove_button"):
-    try:
-        svc.budgets.remove_budget(to_remove)
-    except FinanceTrackerError as exc:
-        st.error(error_message(exc))
-    else:
-        flash(f"Removed budget: {to_remove}")
-        st.rerun()
+# --- Recommendations (F18) ---------------------------------------------------
+st.subheader("Recommended budgets")
+recs = svc.recommender.recommend(svc.clock.today())
+month_names = [f"{calendar.month_abbr[m]} {y}" for y, m in recs.months]
+if not recs.enough_history:
+    first_year, first_month = recs.months[0]
+    st.info(f"Recommendations need your spending from {calendar.month_name[first_month]} 1, {first_year} onwards "
+            f"(the last {len(recs.months)} complete months).")
+elif not recs.items:
+    st.info(f"No category had spending in at least 2 of {', '.join(month_names)}.")
+else:
+    st.caption(f"The median of your monthly spending in {', '.join(month_names)}, rounded up to the next $10.")
+    st.dataframe(
+        [{"Category": r.category, "Recommended": money(r.amount),
+          "Current limit": money(r.current_limit) if r.current_limit is not None else "—",
+          **{name: money(total) for name, total in zip(month_names, r.monthly_totals)}}
+         for r in recs.items],
+        hide_index=True,
+    )
+    by_rec: Dict[str, BudgetRecommendation] = {r.category: r for r in recs.items}
+
+    def use_recommendation() -> None:
+        chosen = by_rec[st.session_state["rec_choice"]]
+        st.session_state["budget_category"] = chosen.category
+        st.session_state["budget_limit"] = str(chosen.amount)
+
+    col_choice, col_use = st.columns([3, 1], vertical_alignment="bottom")
+    col_choice.selectbox("Recommendation", list(by_rec), key="rec_choice")
+    col_use.button("Use in the form", key="use_rec", on_click=use_recommendation,
+                   help="Fills the Set a budget form at the top of the page; press Save budget to keep it.")
