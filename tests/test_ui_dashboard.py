@@ -1,4 +1,4 @@
-"""System tests for the Dashboard page (F2, F3, F8, F14)."""
+"""UI tests for the Dashboard page (F2, F3, F8, F14)."""
 
 from __future__ import annotations
 

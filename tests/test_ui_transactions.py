@@ -1,4 +1,4 @@
-"""System tests for the Transactions page (F1, F2, F4, F5, F6, F14).
+"""UI tests for the Transactions page (F1, F2, F4, F5, F6, F14).
 
 Each test drives the real Streamlit app through AppTest, against a
 temporary data folder and a fixed date (see tests.ui_harness.UiHarness).
@@ -165,7 +165,7 @@ class TestPersistenceAndErrors:
 
 
 class TestV0DataFile:
-    """ST-04: a data file written by v0 opens in v1 with nothing lost (F5, R2)."""
+    """A data file written by v0 opens in v1 with nothing lost (F5)."""
 
     FIXTURE = Path(__file__).parent / "fixtures" / "v0_transactions.json"
 
@@ -192,7 +192,7 @@ def button(at, label: str):
 
 
 class TestEdit:
-    """ST-05: edit a transaction; every view reflects it (F12)."""
+    """An edited transaction is reflected in every view (F12)."""
 
     def test_form_is_prefilled_with_the_chosen_transaction(self, ui_harness) -> None:
         (t,) = ui_harness.seed(txn("expense", "12.34", "transportation", "Bus pass", "2026-05-02"))

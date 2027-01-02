@@ -2,7 +2,7 @@
 
 Streamlit reruns the whole script on every interaction. Each rerun calls
 build_services(), which reloads the data files, so what the page shows
-always matches what is saved (v1 plan §5, risk R5).
+always matches what is saved.
 
 Tests replace data_dir() and get_clock() to run the UI against temporary
 files on a fixed date.

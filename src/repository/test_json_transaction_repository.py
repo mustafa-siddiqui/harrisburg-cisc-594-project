@@ -518,7 +518,7 @@ class TestSchemaVersion2:
 
 
 class TestUpgradeFromV0File:
-    """A real data file written by v0 (tests/fixtures/v0_transactions.json). Risk R2."""
+    """A real data file written by v0 (tests/fixtures/v0_transactions.json)."""
 
     def test_v0_file_loads_with_no_rule_links(self, tmp_path: Path) -> None:
         path = tmp_path / "transactions.json"

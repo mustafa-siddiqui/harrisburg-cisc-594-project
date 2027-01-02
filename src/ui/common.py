@@ -17,7 +17,7 @@ def load_services() -> services.Services:
     If data can't be read, show the error and stop the page.
 
     Stopping here means nothing on the page can write to a file that failed
-    to load (v1 plan §5).
+    to load.
     """
     try:
         svc = services.build_services()
@@ -30,7 +30,7 @@ def load_services() -> services.Services:
         raise  # unreachable: st.stop() ends the script run
 
     # Recurring transactions due through today are created on every rerun,
-    # so an app left open past midnight still catches up (v1 plan §5).
+    # so an app left open past midnight still catches up.
     try:
         created = svc.recurring.generate_due()
     except PersistenceError as exc:

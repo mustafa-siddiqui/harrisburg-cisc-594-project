@@ -1,4 +1,4 @@
-"""System tests for budget status on the dashboard (ST-08, ST-09, F10)."""
+"""UI tests for budget status on the dashboard (F10)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def status_rows(at, columns=BUDGET_COLUMNS):
 
 
 def test_spending_crosses_80_and_100_percent(ui_harness) -> None:
-    """ST-08: $100 food budget; the fixed today is 2026-05-15."""
+    """A $100 food budget moves from On Track to Warning at 80% and to Over above 100%."""
     set_budgets(ui_harness, food="100")
     steps = [("79.99", "On Track", "$20.01"), ("0.01", "Warning", "$20.00"),
              ("20.00", "Warning", "$0.00"), ("0.01", "Over", "-$0.01")]
@@ -63,7 +63,7 @@ def test_no_budgets_and_no_spending_this_month(ui_harness) -> None:
 
 
 def test_edit_moves_spending_to_another_month(ui_harness) -> None:
-    """ST-09: both months' statuses change after the edit (F10, F12)."""
+    """Moving an expense to another month changes both months' statuses (F10, F12)."""
     set_budgets(ui_harness, food="100")
     ui_harness.seed(txn("expense", "60.00", "food", "Base April", "2026-04-05"))
     (moved,) = ui_harness.seed(txn("expense", "30.00", "food", "Dinner", "2026-05-10"))

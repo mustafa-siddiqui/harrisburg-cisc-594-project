@@ -1,4 +1,4 @@
-"""System tests for recurring transactions in the UI (ST-10 to ST-15, F11)."""
+"""UI tests for recurring transactions (F11)."""
 
 from __future__ import annotations
 
@@ -125,7 +125,7 @@ def test_invalid_input_shows_error_and_saves_nothing(ui_harness) -> None:
 
 
 def test_leap_february_from_jan_31(ui_harness) -> None:
-    """ST-10: Jan 31, 2028 gives Feb 29, then Mar 31, then Apr 30."""
+    """A monthly rule from Jan 31, 2028 gives Feb 29, then Mar 31, then Apr 30."""
     ui_harness.clock.set_today(D(2028, 1, 31))
     fill(ui_harness.open("recurring"))
     for day in (D(2028, 2, 29), D(2028, 3, 31), D(2028, 4, 30)):
@@ -135,7 +135,7 @@ def test_leap_february_from_jan_31(ui_harness) -> None:
 
 
 def test_weekly_catches_up_after_a_long_gap(ui_harness) -> None:
-    """ST-11: the app is not opened for 10 weeks."""
+    """A weekly rule adds every missed week when the app is not opened for 10 weeks."""
     fill(ui_harness.open("recurring"), frequency="weekly", amount="15.00", category="food", description="Lunch")
     ui_harness.clock.set_today(D(2026, 7, 24))
     at = ui_harness.open()
@@ -144,7 +144,7 @@ def test_weekly_catches_up_after_a_long_gap(ui_harness) -> None:
 
 
 def test_restarting_repeatedly_creates_no_duplicates(ui_harness) -> None:
-    """ST-12."""
+    """Opening the app again and again never adds a transaction twice."""
     fill(ui_harness.open("recurring"), start=D(2026, 3, 1))
     fresh = ui_harness.open("recurring")  # an unconfirmed rule is not saved and not pending in a new session
     assert rules(ui_harness) == [] and not [b for b in fresh.button if b.key == "confirm_rule"]
@@ -157,7 +157,7 @@ def test_restarting_repeatedly_creates_no_duplicates(ui_harness) -> None:
 
 
 def test_deleted_generated_transaction_does_not_return(ui_harness) -> None:
-    """ST-13."""
+    """A deleted recurring transaction is not created again."""
     at = fill(ui_harness.open("recurring"), start=D(2026, 3, 1))
     at.button(key="confirm_rule").click().run()
     april = next(t for t in ui_harness.stored().list_all() if t.date == D(2026, 4, 1))
@@ -174,7 +174,7 @@ def test_deleted_generated_transaction_does_not_return(ui_harness) -> None:
 
 
 def test_cancel_keeps_history_and_stops_new_transactions(ui_harness) -> None:
-    """ST-14."""
+    """Cancelling keeps the transactions already added and adds no more."""
     at = fill(ui_harness.open("recurring"), start=D(2026, 4, 1))
     at.button(key="confirm_rule").click().run()
     at.button(key="cancel_button").click().run()
@@ -198,7 +198,7 @@ def test_ended_rule_is_shown_as_ended(ui_harness) -> None:
 
 
 def test_recurring_expense_pushes_budget_to_over(ui_harness) -> None:
-    """ST-15: a $100 food budget; a weekly $30 expense crosses 80% and then 100%."""
+    """A weekly $30 expense takes a $100 food budget past 80% and then 100%."""
     repo = JsonBudgetRepository(ui_harness.budgets_file)
     repo.set(Budget("food", Decimal("100")))
     repo.save()
@@ -212,7 +212,7 @@ def test_recurring_expense_pushes_budget_to_over(ui_harness) -> None:
 
 
 def test_unreadable_rules_file_stops_the_app_and_is_left_unchanged(ui_harness) -> None:
-    """ST-16 for the new file."""
+    """An unreadable rules file stops the app and is left unchanged."""
     ui_harness.rules_file.write_text('{"schema_version": 1, "recurring_rules": [{"id": "broken"}]}')
     at = ui_harness.open("recurring")
     assert at.error[0].value.startswith("Your data could not be loaded")

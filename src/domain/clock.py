@@ -2,7 +2,7 @@
 
 Code that needs the current date receives a Clock instead of calling
 ``datetime.date.today()`` directly, so tests can pin the date with
-FixedClock (risk R4).
+FixedClock.
 """
 
 from __future__ import annotations
