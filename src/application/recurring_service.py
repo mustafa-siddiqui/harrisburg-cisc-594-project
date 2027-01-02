@@ -1,7 +1,7 @@
 """RecurringService — create, cancel, and generate recurring transactions (F11).
 
 Generation must never create a duplicate or skip an occurrence, even if the
-app stops between its two file writes (risk R1). Two safeguards (v1 plan §5):
+app stops between its two file writes. Two safeguards:
 
 1. Predictable ids: a generated transaction's id is
    uuid5(rule id, occurrence date), and an id that already exists is skipped.

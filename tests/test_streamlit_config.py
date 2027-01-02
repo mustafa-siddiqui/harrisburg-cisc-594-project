@@ -1,4 +1,4 @@
-"""Privacy settings for the Streamlit server (risk R12)."""
+"""Privacy settings for the Streamlit server."""
 
 from __future__ import annotations
 

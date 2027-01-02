@@ -1,4 +1,4 @@
-"""System tests for the Budgets page (ST-07, F9)."""
+"""UI tests for the Budgets page (F9)."""
 
 from __future__ import annotations
 

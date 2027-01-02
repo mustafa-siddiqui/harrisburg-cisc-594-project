@@ -1,4 +1,4 @@
-"""System tests for the sidebar date-range filter (ST-06, F13)."""
+"""UI tests for the sidebar date-range filter (F13)."""
 
 from __future__ import annotations
 

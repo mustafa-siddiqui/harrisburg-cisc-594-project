@@ -8,7 +8,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src"
 
 # Reading the system date anywhere but SystemClock makes behavior depend on
-# the day the code runs (risk R4). Tests are exempt.
+# the day the code runs. Tests are exempt.
 _TODAY_PATTERN = re.compile(r"\b(date\.today|datetime\.now|datetime\.utcnow|datetime\.today|time\.time)\s*\(")
 _ALLOWED = {SRC / "domain" / "clock.py"}
 
