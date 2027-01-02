@@ -36,6 +36,20 @@ def test_create_budget(ui_harness) -> None:
     assert at.dataframe[0].value.to_dict("records") == [{"Category": "food", "Monthly limit": "$450.00"}]
 
 
+def test_form_keeps_values_after_an_error(ui_harness) -> None:
+    """DEF-2: a failed save leaves the chosen category and the typed limit."""
+    at = set_budget(ui_harness.open("budgets"), "food", "0")
+    assert at.error[0].value == "Monthly limit: must be greater than zero"
+    assert (at.selectbox(key="budget_category").value, at.text_input(key="budget_limit").value) == ("food", "0")
+
+
+def test_form_is_cleared_after_a_successful_save(ui_harness) -> None:
+    """A successful save returns the category and limit to their defaults."""
+    at = set_budget(ui_harness.open("budgets"), "food", "450")
+    assert at.success[0].value == "Added budget: food, $450.00 per month"
+    assert (at.selectbox(key="budget_category").value, at.text_input(key="budget_limit").value) == ("salary", "")
+
+
 def test_replace_budget(ui_harness) -> None:
     set_budget(ui_harness.open("budgets"), "food", "450")
     at = ui_harness.open("budgets")

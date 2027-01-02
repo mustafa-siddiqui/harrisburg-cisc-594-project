@@ -90,6 +90,26 @@ class TestAdd:
         table = ui_harness.open("transactions").dataframe[0].value
         assert list(table["Description"]) == ["newer", "older"]
 
+    def test_form_keeps_values_after_an_error(self, ui_harness) -> None:
+        """DEF-2: a failed add leaves what the user typed, so only the bad field needs fixing."""
+        at = fill_add_form(ui_harness.open("transactions"), type="income", amount="abc", category="salary",
+                           description="Paycheck", date=datetime.date(2026, 4, 30))
+        assert at.error[0].value == "Amount: not a valid decimal"
+        assert (at.selectbox(key="add_type").value, at.text_input(key="add_amount").value,
+                at.selectbox(key="add_category").value, at.text_input(key="add_description").value,
+                at.date_input(key="add_date").value) == (
+            "income", "abc", "salary", "Paycheck", datetime.date(2026, 4, 30))
+
+    def test_form_is_cleared_after_a_successful_add(self, ui_harness) -> None:
+        """A successful add returns every field to its default."""
+        at = fill_add_form(ui_harness.open("transactions"), type="income", amount="2500.00", category="salary",
+                           description="Paycheck", date=datetime.date(2026, 4, 30))
+        assert at.success[0].value == "Added: 2026-04-30 · salary · Paycheck · $2,500.00"
+        assert (at.selectbox(key="add_type").value, at.text_input(key="add_amount").value,
+                at.selectbox(key="add_category").value, at.text_input(key="add_description").value,
+                at.date_input(key="add_date").value) == (
+            "expense", "", "salary", "", datetime.date(2026, 5, 15))
+
 
 class TestDelete:
     def test_delete_requires_confirmation(self, ui_harness) -> None:

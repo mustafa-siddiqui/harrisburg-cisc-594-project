@@ -51,6 +51,17 @@ def flash(message: str) -> None:
     st.session_state[FLASH_KEY] = message
 
 
+def reset_form(*keys: str) -> None:
+    """Return a form's widgets to their defaults on the next rerun.
+
+    Call after a successful save, before ``st.rerun()``. Forms don't use
+    ``clear_on_submit``, because that also clears them after a validation
+    error and the user would have to retype everything (DEF-2).
+    """
+    for key in keys:
+        st.session_state.pop(key, None)
+
+
 def show_flash() -> None:
     message = st.session_state.pop(FLASH_KEY, None)
     if message:
