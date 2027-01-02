@@ -1,6 +1,8 @@
-"""UI tests for the Dashboard page (F2, F3, F8, F14)."""
+"""UI tests for the Dashboard page (F2, F3, F8, F14, F16)."""
 
 from __future__ import annotations
+
+import datetime
 
 from tests.ui_harness import SPENDING_COLUMNS, TRENDS_COLUMNS, metric, table, txn
 
@@ -78,3 +80,45 @@ def test_navigation_reaches_transactions_page(ui_harness) -> None:
     at = ui_harness.open("transactions")
     assert not at.exception
     assert at.title[0].value == "Transactions"
+
+
+# --- Unusual transactions (F16) ---
+
+UNUSUAL_COLUMNS = ("Date", "Category", "Description", "Amount", "Why")
+
+
+def seed_with_outlier(ui_harness) -> None:
+    ui_harness.seed(*[txn("expense", a, "food", "Lunch", f"2026-04-0{i + 1}")
+                      for i, a in enumerate(["10", "12", "14", "16", "18"])],
+                    txn("expense", "60", "food", "Steakhouse", "2026-05-02"))
+
+
+def test_unusual_transactions_table(ui_harness) -> None:
+    """The 60 steakhouse bill against lunches around 14 is listed with its reason."""
+    seed_with_outlier(ui_harness)
+    at = ui_harness.open()
+    assert not at.exception
+    assert "Unusual transactions (all time)" in [s.value for s in at.subheader]
+    assert table(at, *UNUSUAL_COLUMNS).to_dict("records") == [
+        {"Date": "2026-05-02", "Category": "food", "Description": "Steakhouse", "Amount": "$60.00",
+         "Why": "4.3× your typical food expense ($14.00)"},
+    ]
+
+
+def test_unusual_transactions_follow_the_date_filter(ui_harness) -> None:
+    """A range that excludes the outlier shows nothing unusual."""
+    seed_with_outlier(ui_harness)
+    at = ui_harness.open()
+    at = at.checkbox(key="filter_on").check().run()
+    at.date_input(key="filter_start").set_value(datetime.date(2026, 4, 1))
+    at.date_input(key="filter_end").set_value(datetime.date(2026, 4, 30))
+    at = at.run()
+    assert "Unusual transactions (2026-04-01 to 2026-04-30)" in [s.value for s in at.subheader]
+    assert "Nothing unusual found." in [c.value for c in at.caption]
+
+
+def test_nothing_unusual(ui_harness) -> None:
+    """Ordinary spending shows the empty message."""
+    seed_two_months(ui_harness)
+    at = ui_harness.open()
+    assert "Nothing unusual found." in [c.value for c in at.caption]

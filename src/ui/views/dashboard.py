@@ -1,4 +1,5 @@
-"""Dashboard page: balance, this month, budget status, spending by category, trends.
+"""Dashboard page: balance, this month, budget status, spending by category,
+unusual transactions (F16), trends.
 
 The sidebar date filter (F13) applies to everything except the all-time
 balance and the "This month" figures.
@@ -8,6 +9,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from src.application.anomaly_detector import MIN_EARLIER, MIN_RATIO
 from src.application.balance_calculator import BalanceCalculator
 from src.domain.transaction import TransactionType
 from src.ui.common import load_services
@@ -89,6 +91,21 @@ if totals:
     )
 else:
     st.caption("No expenses recorded yet.")
+
+# --- Unusual transactions (F16) ---------------------------------------------
+st.subheader(f"Unusual transactions ({label})")
+st.caption(f"Expenses at least {MIN_RATIO:g} times your typical amount in their category and far outside its "
+           f"usual range. A category needs {MIN_EARLIER} earlier expenses before anything in it is checked.")
+found = svc.anomalies.unusual(period)
+if found:
+    st.dataframe(
+        [{"Date": u.transaction.date.isoformat(), "Category": u.transaction.category,
+          "Description": u.transaction.description, "Amount": money(u.transaction.amount), "Why": u.reason}
+         for u in found],
+        hide_index=True,
+    )
+else:
+    st.caption("Nothing unusual found.")
 
 st.subheader(f"Monthly trends ({label})")
 trends = svc.analyzer.monthly_trends(period)
