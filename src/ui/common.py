@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Mapping
+
 import streamlit as st
 
 from src.domain.exceptions import PersistenceError, UnsupportedSchemaVersion
@@ -51,15 +53,24 @@ def flash(message: str) -> None:
     st.session_state[FLASH_KEY] = message
 
 
-def reset_form(*keys: str) -> None:
-    """Return a form's widgets to their defaults on the next rerun.
+def form_defaults(form: str, defaults: Mapping[str, object]) -> None:
+    """Give a form's widgets their starting values; call just before drawing the form.
 
-    Call after a successful save, before ``st.rerun()``. Forms don't use
-    ``clear_on_submit``, because that also clears them after a validation
-    error and the user would have to retype everything.
+    Values go through session state, which the browser always shows, when the
+    form first appears and after ``reset_form(form)``. Otherwise the widgets
+    keep what the user entered, so a validation error doesn't wipe the form.
+    (``clear_on_submit`` would clear it after errors too, and removing a
+    widget's session state doesn't clear what the browser displays.)
     """
-    for key in keys:
-        st.session_state.pop(key, None)
+    reset = st.session_state.pop(f"_reset_{form}", False)
+    for key, value in defaults.items():
+        if reset or key not in st.session_state:
+            st.session_state[key] = value
+
+
+def reset_form(form: str) -> None:
+    """Return the form to its defaults on the next rerun; call after a successful save."""
+    st.session_state[f"_reset_{form}"] = True
 
 
 def show_flash() -> None:

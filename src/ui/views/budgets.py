@@ -6,7 +6,7 @@ import streamlit as st
 
 from src.domain.categories import ALLOWED_CATEGORIES
 from src.domain.exceptions import FinanceTrackerError
-from src.ui.common import flash, load_services, reset_form, show_flash
+from src.ui.common import flash, form_defaults, load_services, reset_form, show_flash
 from src.ui.formatting import error_message, money
 
 svc = load_services()
@@ -20,7 +20,7 @@ by_category = {b.category: b for b in budgets}
 
 # --- Set or replace ----------------------------------------------------------
 st.subheader("Set a budget")
-SET_KEYS = ("budget_category", "budget_limit")
+form_defaults("set_budget", {"budget_category": ALLOWED_CATEGORIES[0], "budget_limit": ""})
 with st.form("set_budget"):
     col_category, col_limit = st.columns(2)
     category = col_category.selectbox(
@@ -41,7 +41,7 @@ if submitted:
     else:
         verb = "Updated" if replacing else "Added"
         flash(f"{verb} budget: {saved.category}, {money(saved.monthly_limit)} per month")
-        reset_form(*SET_KEYS)
+        reset_form("set_budget")
         st.rerun()
 
 # --- List --------------------------------------------------------------------
