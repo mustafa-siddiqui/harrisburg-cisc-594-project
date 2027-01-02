@@ -98,7 +98,7 @@ Add the pinned version by hand to `requirements.txt` (needed to run the app) or 
 How changes reach `main` (the change control process):
 
 1. **Branch.** Cut from `main` as `feature/…`, `fix/…`, `docs/…` or `chore/…`.
-2. **Pull request.** Use the PR template: name the requirement it affects (F1–F18, see [Requirements](#requirements)), list the tests, and paste the local test result with the commit it ran on. There is no CI, so this is the record that tests passed.
+2. **Pull request.** A defect found in testing first gets a GitHub issue (what was tested, severity, steps to reproduce, expected and actual result); its fix PR says `Fixes #<issue>`. Use the PR template: name the requirement it affects (F1–F18, see [Requirements](#requirements)), list the tests, and paste the local test result with the commit it ran on. There is no CI, so this is the record that tests passed.
 3. **Merge gate.** Before merging, update the branch from `main` and run `make check`. All tests must pass and line coverage of `src/` must be at least 85%.
 4. **Merge.** Squash-merge and delete the branch. `main` is protected: pull requests only, no force pushes.
 5. **Release.** After a version's system test passes: commit its test report, review the [risk register](docs/risks.md), update `CHANGELOG.md`, then tag `vX.Y.Z`. From the start of system testing until the tag, only defect fixes merge.

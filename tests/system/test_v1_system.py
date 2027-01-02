@@ -415,8 +415,6 @@ def test_st11_weekly_rule_catches_up_after_long_gap(ui_harness: UiHarness, subte
     """A weekly rule adds every missed week, once each, when the app is opened after ten weeks."""
     app: App = App(ui_harness).open("recurring").create_rule("expense", "15.00", "food", "Lunch", "weekly", D(2026, 5, 15))
     with subtests.test("step 1"):
-        if app.success() == "Created: Lunch, weekly on friday. Added 1 transaction.":
-            pytest.xfail("DEF-1: the confirmation message lowercases the weekday")
         assert app.success() == "Created: Lunch, weekly on Friday. Added 1 transaction."
     ui_harness.clock.set_today(D(2026, 7, 24))
     app.open()
