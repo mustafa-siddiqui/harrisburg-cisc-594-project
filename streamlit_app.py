@@ -11,6 +11,7 @@ folder to the import path, and the pages import the `src` package.
 import streamlit as st
 
 from src.ui import services
+from src.ui.demo import render_demo_loader
 from src.ui.filters import render_date_filter
 
 st.set_page_config(page_title="Personal Finance Tracker", page_icon="💰", layout="wide")
@@ -23,5 +24,7 @@ PAGES = [
 ]
 
 navigation = st.navigation(PAGES)
-render_date_filter(services.get_clock().today())
+today = services.get_clock().today()
+render_date_filter(today)
+render_demo_loader(today)
 navigation.run()
