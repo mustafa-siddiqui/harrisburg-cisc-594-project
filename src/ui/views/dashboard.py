@@ -10,7 +10,7 @@ import streamlit as st
 
 from src.application.balance_calculator import BalanceCalculator
 from src.domain.transaction import TransactionType
-from src.ui.common import load_services
+from src.ui.common import load_services, show_flash
 from src.ui.filters import current_period, period_label
 from src.ui.formatting import money
 
@@ -21,6 +21,7 @@ label = period_label(period)
 transactions = svc.ledger.list_all()
 
 st.title("Dashboard")
+show_flash()
 
 if not transactions:
     st.info("No transactions yet. Add one on the Transactions page.")
